@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AMS Global ERP — Phase 1 demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-950:#0a0c0f; --ink-900:#101318; --ink-850:#161a21; --ink-800:#1d222b;
+    --ink-700:#2a303b; --ink-600:#3a4250;
+    --text:#e8eaee; --muted:#8b93a1; --faint:#5b6373;
+    --gold-500:#e0b23c; --gold-400:#eec463; --gold-600:#b98f26;
+    --ok:#4ea87a; --warn:#d9a441; --danger:#d9614f; --info:#5b8dd9;
+    --r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{animation:none!important;transition:none!important}}
+  body{
+    background:var(--ink-950); color:var(--text);
+    font:400 14px/1.5 "Inter Tight",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .tab{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  :focus-visible{outline:2px solid var(--gold-500);outline-offset:2px;border-radius:4px}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+
+  /* ---------- shell ---------- */
+  .shell{display:grid;grid-template-columns:236px 1fr;min-height:100dvh}
+  aside{background:var(--ink-900);border-right:1px solid var(--ink-800);padding:18px 12px;position:sticky;top:0;height:100dvh;overflow-y:auto}
+  aside::-webkit-scrollbar{width:6px} aside::-webkit-scrollbar-thumb{background:var(--ink-700);border-radius:3px}
+  .brand{display:flex;align-items:baseline;gap:8px;padding:4px 10px 22px}
+  .brand b{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:24px;color:var(--gold-500);letter-spacing:-.02em}
+  .brand span{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--faint)}
+  .navsec{margin-bottom:16px}
+  .navsec>p{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);padding:0 10px 7px}
+  .navsec a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;color:var(--muted);text-decoration:none;font-size:13px}
+  .navsec a:hover{background:var(--ink-850);color:var(--text)}
+  .navsec a[aria-current]{background:color-mix(in srgb,var(--gold-500) 12%,transparent);color:var(--gold-400);font-weight:500}
+  .navsec a[aria-current] .dot{background:var(--gold-500)}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-600);flex:none}
+  .locked{opacity:.32;cursor:not-allowed}
+
+  main{min-width:0}
+  header.top{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid var(--ink-800);background:var(--ink-900);position:sticky;top:0;z-index:20}
+  .switch{position:relative}
+  .switch>button{display:flex;align-items:center;gap:10px;background:var(--ink-850);border:1px solid var(--ink-700);padding:7px 12px;border-radius:8px;font-size:13px}
+  .switch .code{font-size:10px;color:var(--ink-950);background:var(--gold-500);border-radius:4px;padding:2px 5px;font-weight:600}
+  .menu{position:absolute;top:calc(100% + 6px);left:0;width:290px;background:var(--ink-850);border:1px solid var(--ink-700);border-radius:var(--r);padding:5px;z-index:30;box-shadow:0 18px 40px -12px #000}
+  .menu[hidden]{display:none}
+  .menu button{display:flex;width:100%;align-items:center;gap:10px;padding:9px;border-radius:7px;text-align:left}
+  .menu button:hover{background:var(--ink-800)}
+  .menu small{margin-left:auto;font-size:10px;color:var(--faint);letter-spacing:.04em}
+  .spacer{flex:1}
+  .who{text-align:right;line-height:1.25}
+  .who b{font-size:13px;font-weight:500} .who span{font-size:11px;color:var(--faint)}
+
+  .wrap{padding:24px;max-width:1180px}
+  .hd{margin-bottom:20px}
+  .hd h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:500;font-size:25px;letter-spacing:-.02em}
+  .hd p{color:var(--muted);font-size:13px;margin-top:3px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px}
+  .card{background:var(--ink-850);border:1px solid var(--ink-800);border-radius:var(--r);padding:15px}
+  .card p{font-size:11px;color:var(--muted);letter-spacing:.02em}
+  .card .v{font-size:26px;margin-top:7px;letter-spacing:-.02em}
+  .card .v.empty{color:var(--ink-600)}
+  .card .sub{font-size:10.5px;color:var(--faint);margin-top:5px}
+
+  section{margin-top:26px}
+  .sechd{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+  .sechd h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:500;font-size:17px;letter-spacing:-.01em}
+  .sechd p{font-size:12px;color:var(--faint)}
+
+  /* ---------- signature: the flow ---------- */
+  .engine{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start}
+  @media(max-width:940px){.engine{grid-template-columns:1fr}.shell{grid-template-columns:1fr}aside{display:none}}
+  .panel{background:var(--ink-850);border:1px solid var(--ink-800);border-radius:var(--r);padding:16px}
+  label.f{display:block;margin-bottom:13px}
+  label.f>span{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+  .inp{display:flex;align-items:center;background:var(--ink-900);border:1px solid var(--ink-700);border-radius:8px;padding:0 10px;height:38px}
+  .inp:focus-within{border-color:var(--gold-600)}
+  .inp span{color:var(--faint);font-size:13px;margin-right:6px}
+  .inp input{flex:1;background:none;border:0;outline:none;width:100%}
+  select.inp{height:38px;appearance:none;padding:0 10px}
+  .hint{font-size:10.5px;color:var(--faint);margin-top:5px;line-height:1.45}
+
+  .flow{position:relative}
+  .rail{display:grid;gap:2px}
+  .row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding:9px 13px;border-radius:7px;background:var(--ink-850);border:1px solid transparent}
+  .row.head{background:none;border:0;padding-bottom:4px}
+  .row.head span{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .row .lbl{font-size:13px;display:flex;align-items:center;gap:9px;min-width:0}
+  .row .lbl em{font-style:normal;color:var(--faint);font-size:11px}
+  .row .amt{font-size:13.5px;min-width:104px;text-align:right}
+  .row .ghost{font-size:12px;min-width:104px;text-align:right;color:var(--faint)}
+  .row.sub .lbl{padding-left:16px;color:var(--muted);font-size:12.5px}
+  .row.sub .amt{font-size:12.5px;color:var(--muted)}
+  .row.total{background:var(--ink-800);border-color:var(--ink-700);margin-top:6px}
+  .row.total .lbl{font-weight:600}
+  .row.total .amt{font-weight:600;font-size:15px}
+  .row.diff{border-color:color-mix(in srgb,var(--danger) 42%,transparent);background:color-mix(in srgb,var(--danger) 9%,var(--ink-850))}
+  .row.diff .ghost{color:var(--danger)}
+  .row.gold .amt{color:var(--gold-400)}
+  .tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1px solid var(--ink-700);color:var(--faint);flex:none}
+  .tag.er{border-color:color-mix(in srgb,var(--info) 40%,transparent);color:var(--info)}
+  .tag.off{border-color:var(--ink-700);color:var(--ink-600)}
+  .bar{height:3px;border-radius:2px;background:var(--gold-600);opacity:.5;margin-top:6px}
+
+  .notes{margin-top:14px;display:grid;gap:7px}
+  .note{display:flex;gap:9px;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;border:1px solid var(--ink-700);background:var(--ink-900);color:var(--muted)}
+  .note b{color:var(--text);font-weight:500}
+  .note.bad{border-color:color-mix(in srgb,var(--danger) 40%,transparent);background:color-mix(in srgb,var(--danger) 7%,var(--ink-900))}
+  .note.bad .k{color:var(--danger)}
+  .note.warn{border-color:color-mix(in srgb,var(--warn) 36%,transparent)}
+  .note.warn .k{color:var(--warn)}
+  .note .k{flex:none;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding-top:2px;color:var(--faint);width:58px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:400;padding:0 10px 9px}
+  td{padding:10px;border-top:1px solid var(--ink-800)}
+  td:first-child{color:var(--muted)}
+  .pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;border:1px solid}
+  .on{border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:var(--ok)}
+  .offp{border-color:var(--ink-700);color:var(--ink-600)}
+  tr.active td{background:color-mix(in srgb,var(--gold-500) 6%,transparent)}
+
+  footer{padding:20px 24px 40px;color:var(--faint);font-size:11.5px;max-width:1180px}
+  code{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--gold-400)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><b>AMS</b><span>Global ERP</span></div>
+    <nav id="nav"></nav>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div class="switch">
+        <button id="swBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="code" id="swCode">ADZ</span>
+          <span id="swName">TheAdzplug</span>
+          <span style="color:var(--faint)">▾</span>
+        </button>
+        <div class="menu" id="swMenu" hidden></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="who"><b>Aakash Sharma</b><br><span id="roleLine">Super Admin</span></div>
+    </header>
+
+    <div class="wrap">
+      <div class="hd">
+        <h1>Good evening, Aakash</h1>
+        <p id="ctxLine">TheAdzplug · Thursday, 9 July 2026</p>
+      </div>
+
+      <div class="cards" id="cards"></div>
+
+      <section>
+        <div class="sechd">
+          <h2>Salary engine</h2>
+          <p>Live. Every number below is computed in integer paise, not floats.</p>
+        </div>
+        <div class="engine">
+          <div class="panel">
+            <label class="f">
+              <span>Monthly gross</span>
+              <div class="inp"><span>₹</span><input id="gross" class="tab" type="number" min="0" step="500" value="20000" /></div>
+              <p class="hint">The offer states gross. CTC is derived from it — never the reverse.</p>
+            </label>
+
+            <label class="f">
+              <span>Employment type</span>
+              <select class="inp" id="etype">
+                <option value="FULL_TIME">Full time</option>
+                <option value="INTERN">Intern</option>
+              </select>
+              <p class="hint" id="structHint"></p>
+            </label>
+
+            <label class="f">
+              <span>Full-time structure</span>
+              <select class="inp" id="variant">
+                <option value="seed">Seeded — Basic 40%, HRA, conveyance</option>
+                <option value="sheet">Sheet — Basic 40%, special only</option>
+              </select>
+              <p class="hint">Your sheet has no HRA line. Dropping it costs the employee their HRA exemption.</p>
+            </label>
+
+            <label class="f">
+              <span>Gross when the ESI period opened</span>
+              <div class="inp"><span>₹</span><input id="wps" class="tab" type="number" min="0" step="500" value="20000" /></div>
+              <p class="hint">Set this below ₹21,000 and raise the gross above it to see coverage hold until the period closes.</p>
+            </label>
+          </div>
+
+          <div class="flow">
+            <div class="rail" id="rail"></div>
+            <div class="notes" id="notes"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="sechd">
+          <h2>Compliance posture</h2>
+          <p>Set per entity. Switch companies above and the engine re-reads it.</p>
+        </div>
+        <div class="panel" style="padding:16px 6px 6px">
+          <table><thead><tr><th>Entity</th><th>PF</th><th>ESI</th><th>PT</th><th>TDS</th></tr></thead>
+          <tbody id="postureBody"></tbody></table>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Demo build. The real app is Next.js + Postgres; this page runs the same engine logic client-side against seeded config, with no database. Reconcile against the spreadsheet any time with <code>npx tsx scripts/reconcile-ctc-sheet.ts</code>.
+    </footer>
+  </main>
+</div>
+
+<script>
+/* ============ money: integer paise, exactly as src/lib/payroll/money.ts ============ */
+const P  = r => Math.round(r * 100);
+const pct = (base, p) => Math.round(base * p / 100);
+const rnd = (p, mode) => mode === 'CEIL' ? Math.ceil(p/100)*100 : mode === 'NONE' ? p : Math.round(p/100)*100;
+const fmt = p => '₹' + (p/100).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+/* ============ seeded config ============ */
+const PF  = { ee:12, er:12, eps:8.33, edli:0.5, admin:0.5, ceiling:P(15000), round:'NEAR' };
+const ESI = { ee:0.75, er:3.25, ceiling:P(21000), round:'CEIL' };
+const SETTING = { includeEdliInCtc:false, includeAdminChargeInCtc:false };
+
+const ENTITIES = [
+  { code:'ADZ', name:'TheAdzplug',  role:'Super Admin', pf:1, esi:1, pt:0, tds:1 },
+  { code:'SNK', name:'SnackMedia',  role:'Super Admin', pf:1, esi:0, pt:0, tds:1 },
+  { code:'DGC', name:'Digi Clickk', role:'Super Admin', pf:0, esi:0, pt:0, tds:1 },
+  { code:'INL', name:'Inloop',      role:'Super Admin', pf:1, esi:1, pt:1, tds:1 },
+  { code:'DTX', name:'Dotix',       role:'Super Admin', pf:0, esi:0, pt:1, tds:1 },
+  { code:'AMS', name:'AMS Group',   role:'Super Admin', pf:1, esi:1, pt:0, tds:1 },
+];
+let current = ENTITIES[0];
+
+const STRUCTURES = {
+  FULL_TIME_seed: { name:'FT · Basic 40% of gross', rows:[
+    { code:'BASIC',   name:'Basic salary',         calc:'PCT_GROSS', v:40, pf:true },
+    { code:'HRA',     name:'House rent allowance', calc:'PCT_BASIC', v:40 },
+    { code:'CONV',    name:'Conveyance',           calc:'FLAT',      v:1600, cap:1600 },
+    { code:'SPECIAL', name:'Special allowance',    calc:'BALANCE' },
+  ]},
+  FULL_TIME_sheet:{ name:'FT · sheet column B', rows:[
+    { code:'BASIC',   name:'Basic salary',      calc:'PCT_GROSS', v:40, pf:true },
+    { code:'SPECIAL', name:'Special allowance', calc:'BALANCE' },
+  ]},
+  INTERN_seed:    { name:'INT · Basic 70% of gross', rows:[
+    { code:'BASIC',   name:'Basic salary',      calc:'PCT_GROSS', v:70, pf:true },
+    { code:'SPECIAL', name:'Special allowance', calc:'PCT_GROSS', v:30 },
+  ]},
+};
+STRUCTURES.INTERN_sheet = STRUCTURES.INTERN_seed;
+
+/* ============ engine ============ */
+function breakup(struct, gross){
+  const out = new Map();
+  const order = [...struct.rows].sort((a,b)=>
+    (a.code==='BASIC'?-1:b.code==='BASIC'?1:0) || (a.calc==='BALANCE'?1:b.calc==='BALANCE'?-1:0));
+  for (const c of order){
+    let amt = 0;
+    if (c.calc==='PCT_GROSS') amt = pct(gross, c.v);
+    else if (c.calc==='PCT_BASIC') amt = pct(out.get('BASIC'), c.v);
+    else if (c.calc==='FLAT') amt = P(c.v);
+    else if (c.calc==='BALANCE') amt = Math.max(0, gross - [...out.values()].reduce((a,b)=>a+b,0));
+    if (c.cap) amt = Math.min(amt, P(c.cap));
+    out.set(c.code, rnd(amt,'NEAR'));
+  }
+  const bal = order.find(c=>c.calc==='BALANCE');
+  const tot = [...out.values()].reduce((a,b)=>a+b,0);
+  if (bal && tot !== gross) out.set(bal.code, out.get(bal.code) + (gross - tot));
+
+  const comps = order.map(c=>({ ...c, amount: out.get(c.code) }));
+  return {
+    comps,
+    gross: comps.reduce((a,c)=>a+c.amount,0),
+    pfBase: comps.filter(c=>c.pf).reduce((a,c)=>a+c.amount,0),
+    esiBase: comps.reduce((a,c)=>a+c.amount,0),
+  };
+}
+
+function computePf(pfWage){
+  const wage = Math.min(pfWage, PF.ceiling);
+  const ee = rnd(pct(wage, PF.ee), 'NEAR');
+  const erTotal = rnd(pct(wage, PF.er), 'NEAR');
+  const eps = Math.min(rnd(pct(Math.min(pfWage,PF.ceiling), PF.eps),'NEAR'), erTotal);
+  return { wage, ee, erTotal, eps, epf: erTotal - eps,
+           edli: rnd(pct(wage, PF.edli),'NEAR'), admin: rnd(pct(wage, PF.admin),'NEAR') };
+}
+
+function computeEsi(esiWage, wageAtPeriodStart){
+  if (wageAtPeriodStart > ESI.ceiling) return { applicable:false, ee:0, er:0, sticky:false };
+  return {
+    applicable:true,
+    ee: rnd(pct(esiWage, ESI.ee), 'CEIL'),
+    er: rnd(pct(esiWage, ESI.er), 'CEIL'),
+    sticky: esiWage > ESI.ceiling,
+  };
+}
+
+/* what the spreadsheet says, formula for formula */
+function sheetSays(etype, gross, basic){
+  const pf = Math.min(basic * 0.12, P(1800));
+  if (etype === 'INTERN'){
+    const ee = gross <= P(21000) ? Math.ceil(gross*0.0075/100)*100 : 0;
+    const er = gross <= P(21000) ? Math.ceil(gross*0.0325/100)*100 : 0;
+    return { eePf:pf, erPf:pf, eeEsi:ee, erEsi:er, ctc: gross + pf + er, take: gross - pf - ee };
+  }
+  // column B: no ESI rows at all
+  return { eePf:pf, erPf:pf, eeEsi:0, erEsi:0, ctc: gross + pf, take: gross - pf };
+}
+
+/* ============ render ============ */
+const $ = id => document.getElementById(id);
+
+const NAV = [
+  ['Overview', [['Dashboard',1],['Companies',1]]],
+  ['People',   [['Employees',0],['Departments',0],['Attendance',0],['Leave management',0]]],
+  ['Payroll',  [['Salary processing',0],['Payslips',0],['TDS & statutory',0]]],
+  ['Finance',  [['Vendors',0],['Expenses',0],['Invoices',0]]],
+  ['Admin',    [['Roles & permissions',1],['System settings',1]]],
+];
+$('nav').innerHTML = NAV.map(([sec, items]) => `
+  <div class="navsec"><p>${sec}</p>${items.map(([n, live], i) =>
+    `<a href="#" ${sec==='Overview'&&i===0?'aria-current="page"':''} class="${live?'':'locked'}"
+        ${live?'':'title="Ships in Phase 2"'} onclick="return false">
+       <i class="dot"></i>${n}</a>`).join('')}</div>`).join('');
+
+function renderPosture(){
+  $('postureBody').innerHTML = ENTITIES.map(e => `
+    <tr class="${e.code===current.code?'active':''}">
+      <td style="color:var(--text)">${e.name}</td>
+      ${['pf','esi','pt','tds'].map(k =>
+        `<td><span class="pill ${e[k]?'on':'offp'}">${e[k]?'on':'off'}</span></td>`).join('')}
+    </tr>`).join('');
+}
+
+function renderCards(){
+  const c = [
+    ['Total employees','—','No employee records yet'],
+    ['Active this month','—','Ships in Phase 2'],
+    ['Companies', String(ENTITIES.length),'All six seeded'],
+    ['Payroll cost','—','Available after first payroll run'],
+    ['Attendance','—','Available after biometric sync'],
+    ['Pending approvals','—','No workflows configured'],
+  ];
+  $('cards').innerHTML = c.map(([l,v,s]) => `
+    <div class="card"><p>${l}</p>
+      <div class="v tab ${v==='—'?'empty':''}">${v}</div>
+      <div class="sub">${s}</div></div>`).join('');
+}
+
+function row(label, amount, {tag, ghost, sub, total, gold, diff, note} = {}){
+  const cls = ['row', sub&&'sub', total&&'total', gold&&'gold', diff&&'diff'].filter(Boolean).join(' ');
+  return `<div class="${cls}">
+    <div class="lbl">${label}${note?` <em>${note}</em>`:''}${tag?` <span class="tag ${tag[1]||''}">${tag[0]}</span>`:''}</div>
+    <div class="amt tab">${amount}</div>
+    <div class="ghost tab">${ghost ?? ''}</div>
+  </div>`;
+}
+
+function render(){
+  const gross = P(Number($('gross').value || 0));
+  const etype = $('etype').value;
+  const variant = $('variant').value;
+  const wps = P(Number($('wps').value || 0));
+
+  $('variant').closest('label').style.opacity = etype==='INTERN' ? .35 : 1;
+  $('variant').disabled = etype==='INTERN';
+
+  const struct = STRUCTURES[`${etype}_${etype==='INTERN'?'seed':variant}`];
+  $('structHint').textContent = struct.name;
+
+  const b = breakup(struct, gross);
+  const pfOn  = !!current.pf;
+  const esiOn = !!current.esi;
+
+  const pf  = pfOn  ? computePf(b.pfBase) : null;
+  const esi = esiOn ? computeEsi(b.esiBase, wps) : null;
+
+  const sheet = sheetSays(etype, gross, b.comps.find(c=>c.code==='BASIC')?.amount ?? 0);
+  const comparable = variant === 'sheet' || etype === 'INTERN';
+
+  const erPf = pf?.erTotal ?? 0, erEsi = esi?.er ?? 0;
+  const ctcAdds = erPf + erEsi
+    + (SETTING.includeEdliInCtc ? (pf?.edli??0) : 0)
+    + (SETTING.includeAdminChargeInCtc ? (pf?.admin??0) : 0);
+  const ctc = b.gross + ctcAdds;
+  const take = b.gross - (pf?.ee??0) - (esi?.ee??0);
+  const outflow = b.gross + erPf + erEsi + (pf?.edli??0) + (pf?.admin??0);
+
+  const g = v => comparable ? fmt(v) : '';
+  const isDiff = (mine, theirs) => comparable && mine !== theirs;
+
+  let h = row('<span>Line</span>', '<span>Engine</span>',
+    { ghost: comparable ? '<span>Sheet</span>' : '<span>&nbsp;</span>' }).replace('class="row', 'class="row head');
+
+  h += b.comps.map(c => row(c.name, fmt(c.amount), { note: c.pf ? 'PF wage base' : '' })).join('');
+  h += `<div class="bar"></div>`;
+
+  if (pf) {
+    h += row('Employee PF', fmt(pf.ee), { ghost:g(sheet.eePf), diff:isDiff(pf.ee, sheet.eePf) });
+    h += row('Employer PF', fmt(pf.erTotal), { tag:['employer','er'], ghost:g(sheet.erPf), diff:isDiff(pf.erTotal, sheet.erPf) });
+    h += row('EPS · pension, capped at the ₹15,000 wage', fmt(pf.eps), { sub:true, ghost: comparable?'not modelled':'' });
+    h += row('EPF · balance of the employer share', fmt(pf.epf), { sub:true, ghost: comparable?'not modelled':'' });
+    h += row('EDLI', fmt(pf.edli), { tag:['employer','er'], ghost: comparable?'not modelled':'', diff:comparable });
+    h += row('PF admin charge', fmt(pf.admin), { tag:['employer','er'], ghost: comparable?'not modelled':'', diff:comparable });
+  } else {
+    h += row('Provident fund', '—', { tag:[`off for ${current.code}`,'off'] });
+  }
+
+  if (esi) {
+    if (esi.applicable) {
+      h += row('Employee ESI', fmt(esi.ee), { ghost:g(sheet.eeEsi), diff:isDiff(esi.ee, sheet.eeEsi) });
+      h += row('Employer ESI', fmt(esi.er), { tag:['employer','er'], ghost:g(sheet.erEsi), diff:isDiff(esi.er, sheet.erEsi) });
+    } else {
+      h += row('ESI', '—', { note:'above the ceiling when the period opened' });
+    }
+  } else {
+    h += row('Employee state insurance', '—', { tag:[`off for ${current.code}`,'off'] });
+  }
+
+  h += row('Monthly CTC', fmt(ctc), { total:true, gold:true, ghost:g(sheet.ctc), diff:isDiff(ctc, sheet.ctc) });
+  h += row('Take home <em style="color:var(--faint)">before income tax</em>', fmt(take),
+           { total:true, ghost:g(sheet.take), diff:isDiff(take, sheet.take) });
+  h += row('True monthly outflow', fmt(outflow),
+           { total:true, note:'what actually leaves the company' });
+
+  $('rail').innerHTML = h;
+
+  /* notes — only what is true for the current inputs */
+  const n = [];
+  if (comparable && isDiff(ctc, sheet.ctc)) {
+    const gap = ctc - sheet.ctc;
+    n.push(['bad','Gap', `The sheet under-costs this hire by <b>${fmt(gap)}/month</b>, <b>${fmt(gap*12)}/year</b>.` +
+      (etype==='FULL_TIME' ? ' Column B has no ESI rows, though a ₹20,000 gross sits below the ₹21,000 ceiling.' : '')]);
+  }
+  if (comparable && isDiff(take, sheet.take)) {
+    n.push(['bad','Payday', `The sheet promises <b>${fmt(sheet.take)}</b>. The employee will receive <b>${fmt(take)}</b>.`]);
+  }
+  if (esi?.sticky) {
+    n.push(['warn','ESI', `Gross is above ₹21,000 but the employee was covered when the contribution period opened, so ESI continues until it closes. <code>IF(gross&lt;=21000,…)</code> would drop them here and under-remit.`]);
+  }
+  if (pf && !SETTING.includeEdliInCtc) {
+    n.push(['','Policy', `EDLI and admin charges — <b>${fmt(pf.edli + pf.admin)}/month</b> — are payable by the entity but excluded from the employee's CTC. That's <code>includeEdliInCtc</code>, a setting, not a law.`]);
+  }
+  if (pf && b.pfBase > PF.ceiling) {
+    n.push(['','Ceiling', `PF wage of ${fmt(b.pfBase)} exceeds the ₹15,000 ceiling, so contributions are computed on ₹15,000.`]);
+  }
+  if (!pfOn && !esiOn) {
+    n.push(['','Entity', `${current.name} has PF and ESI switched off. Nothing is deducted, and no alert is raised for a statute that does not apply here.`]);
+  }
+  if (comparable && !isDiff(ctc, sheet.ctc) && !isDiff(take, sheet.take)) {
+    n.push(['','Reconciled', `Engine and sheet agree on every comparable line. The intern column was already correct.`]);
+  }
+
+  $('notes').innerHTML = n.map(([k,label,text]) =>
+    `<div class="note ${k}"><span class="k">${label}</span><span>${text}</span></div>`).join('');
+}
+
+/* ---------- entity switching ---------- */
+$('swMenu').innerHTML = ENTITIES.map(e => `
+  <button data-code="${e.code}">
+    <span class="code" style="background:var(--ink-700);color:var(--muted)">${e.code}</span>
+    <span>${e.name}</span><small>${e.role}</small>
+  </button>`).join('');
+
+$('swBtn').onclick = () => {
+  const m = $('swMenu');
+  m.hidden = !m.hidden;
+  $('swBtn').setAttribute('aria-expanded', String(!m.hidden));
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('.switch')) { $('swMenu').hidden = true; $('swBtn').setAttribute('aria-expanded','false'); }
+});
+$('swMenu').querySelectorAll('button').forEach(btn => btn.onclick = () => {
+  current = ENTITIES.find(e => e.code === btn.dataset.code);
+  $('swCode').textContent = current.code;
+  $('swName').textContent = current.name;
+  $('roleLine').textContent = current.role;
+  $('ctxLine').textContent = `${current.name} · Thursday, 9 July 2026`;
+  $('swMenu').hidden = true;
+  renderPosture(); render();
+});
+
+['gross','etype','variant','wps'].forEach(id => $(id).addEventListener('input', render));
+
+renderCards(); renderPosture(); render();
+</script>
+</body>
+</html>

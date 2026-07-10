@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AMS Global ERP — clickable demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-950:#0a0c0f;--ink-900:#101318;--ink-850:#161a21;--ink-800:#1d222b;
+    --ink-700:#2a303b;--ink-600:#3a4250;
+    --text:#e8eaee;--muted:#8b93a1;--faint:#5b6373;
+    --gold-500:#e0b23c;--gold-400:#eec463;--gold-600:#b98f26;
+    --ok:#4ea87a;--warn:#d9a441;--danger:#d9614f;--info:#5b8dd9;--purple:#9b7fd4;
+    --r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  body{background:var(--ink-950);color:var(--text);font:400 14px/1.5 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .tab{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  :focus-visible{outline:2px solid var(--gold-500);outline-offset:2px;border-radius:4px}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;font-weight:500;letter-spacing:-.02em}
+
+  .shell{display:grid;grid-template-columns:238px 1fr;min-height:100dvh}
+  aside{background:var(--ink-900);border-right:1px solid var(--ink-800);padding:16px 12px;position:sticky;top:0;height:100dvh;overflow-y:auto}
+  aside::-webkit-scrollbar{width:6px}aside::-webkit-scrollbar-thumb{background:var(--ink-700);border-radius:3px}
+  .brand{display:flex;align-items:baseline;gap:8px;padding:4px 10px 20px}
+  .brand b{font-family:"Bricolage Grotesque";font-weight:700;font-size:23px;color:var(--gold-500)}
+  .brand span{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--faint)}
+  .navsec{margin-bottom:14px}
+  .navsec>p{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);padding:0 10px 6px}
+  .navsec a{display:flex;align-items:center;gap:9px;padding:6.5px 10px;border-radius:7px;color:var(--muted);text-decoration:none;font-size:13px;cursor:pointer}
+  .navsec a:hover{background:var(--ink-850);color:var(--text)}
+  .navsec a.on{background:color-mix(in srgb,var(--gold-500) 12%,transparent);color:var(--gold-400);font-weight:500}
+  .navsec a.on .dot{background:var(--gold-500)}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-600);flex:none}
+
+  main{min-width:0}
+  header.top{display:flex;align-items:center;gap:12px;padding:11px 22px;border-bottom:1px solid var(--ink-800);background:var(--ink-900);position:sticky;top:0;z-index:20}
+  .drop{position:relative}
+  .drop>button{display:flex;align-items:center;gap:9px;background:var(--ink-850);border:1px solid var(--ink-700);padding:6px 11px;border-radius:8px;font-size:13px}
+  .drop>button:hover{border-color:var(--ink-600)}
+  .code{font-size:10px;color:var(--ink-950);background:var(--gold-500);border-radius:4px;padding:2px 5px;font-weight:600}
+  .menu{position:absolute;top:calc(100% + 6px);left:0;width:288px;background:var(--ink-850);border:1px solid var(--ink-700);border-radius:var(--r);padding:5px;z-index:40;box-shadow:0 18px 40px -12px #000}
+  .menu[hidden]{display:none}
+  .menu button{display:flex;width:100%;align-items:center;gap:10px;padding:8px 9px;border-radius:7px;text-align:left;font-size:13px}
+  .menu button:hover{background:var(--ink-800)}
+  .menu small{margin-left:auto;font-size:10px;color:var(--faint)}
+  .menu .hd{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:7px 9px 5px}
+  .spacer{flex:1}
+
+  .wrap{padding:22px;max-width:1220px}
+  .pagehd{display:flex;align-items:flex-end;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .pagehd h1{font-size:24px}
+  .pagehd p{color:var(--muted);font-size:13px;margin-top:2px}
+  .pagehd .spacer{flex:1}
+
+  .btn{background:var(--gold-500);color:var(--ink-950);font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:8px}
+  .btn:hover{background:var(--gold-400)}
+  .btn.ghost{background:var(--ink-850);border:1px solid var(--ink-700);color:var(--text);font-weight:500}
+  .btn.ghost:hover{border-color:var(--ink-600)}
+  .btn:disabled{opacity:.32;cursor:not-allowed}
+  .btn.sm{padding:5px 10px;font-size:11.5px}
+
+  .panel{background:var(--ink-850);border:1px solid var(--ink-800);border-radius:var(--r)}
+  .panel.p{padding:16px}
+  .grid{display:grid;gap:12px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:12px}
+  .card{background:var(--ink-850);border:1px solid var(--ink-800);border-radius:var(--r);padding:14px}
+  .card p{font-size:11px;color:var(--muted)}
+  .card .v{font-size:25px;margin-top:6px;letter-spacing:-.02em}
+  .card .v.empty{color:var(--ink-600)}
+  .card .sub{font-size:10.5px;color:var(--faint);margin-top:4px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:400;padding:12px 12px 9px;white-space:nowrap}
+  td{padding:10px 12px;border-top:1px solid var(--ink-800);vertical-align:middle}
+  tbody tr:hover{background:var(--ink-800)}
+  tbody tr.clickable{cursor:pointer}
+  .r{text-align:right}
+
+  .pill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid;white-space:nowrap}
+  .p-ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:var(--ok)}
+  .p-warn{border-color:color-mix(in srgb,var(--warn) 45%,transparent);color:var(--warn)}
+  .p-dgr{border-color:color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger)}
+  .p-info{border-color:color-mix(in srgb,var(--info) 45%,transparent);color:var(--info)}
+  .p-off{border-color:var(--ink-700);color:var(--ink-600)}
+  .p-gold{border-color:color-mix(in srgb,var(--gold-500) 45%,transparent);color:var(--gold-400)}
+
+  .av{width:29px;height:29px;border-radius:50%;background:var(--ink-700);display:grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--muted);flex:none}
+  .who{display:flex;align-items:center;gap:9px;min-width:0}
+  .who b{font-weight:500;font-size:13px;display:block}
+  .who span{font-size:11px;color:var(--faint)}
+
+  .empty{padding:40px 20px;text-align:center;color:var(--faint);font-size:13px}
+  .empty b{display:block;color:var(--muted);font-weight:500;margin-bottom:4px;font-size:14px}
+
+  .toolbar{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--ink-800);flex-wrap:wrap}
+  .search{display:flex;align-items:center;gap:7px;background:var(--ink-900);border:1px solid var(--ink-700);border-radius:8px;padding:0 11px;height:34px;flex:1;min-width:180px}
+  .search input{background:none;border:0;outline:none;width:100%;font-size:13px}
+  select.sel{background:var(--ink-900);border:1px solid var(--ink-700);border-radius:8px;height:34px;padding:0 9px;font-size:13px;outline:none}
+
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:#000a;z-index:50;backdrop-filter:blur(2px)}
+  .scrim[hidden]{display:none}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--ink-900);border-left:1px solid var(--ink-800);z-index:60;overflow-y:auto}
+  .drawer[hidden]{display:none}
+  .dhd{position:sticky;top:0;background:var(--ink-900);border-bottom:1px solid var(--ink-800);padding:16px 20px;display:flex;align-items:center;gap:12px;z-index:2}
+  .tabs{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--ink-800);position:sticky;top:74px;background:var(--ink-900);z-index:1}
+  .tabs button{padding:8px 12px;font-size:12.5px;color:var(--muted);border-bottom:2px solid transparent}
+  .tabs button.on{color:var(--gold-400);border-color:var(--gold-500)}
+  .dbody{padding:18px 20px 40px}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:9px 14px;font-size:13px}
+  .kv dt{color:var(--faint);font-size:12px}
+  .kv dd{color:var(--text)}
+  .reveal{font-size:10.5px;color:var(--gold-400);border:1px solid var(--ink-700);padding:1px 7px;border-radius:5px;margin-left:7px}
+
+  .note{display:flex;gap:10px;font-size:12px;line-height:1.5;padding:10px 12px;border-radius:8px;border:1px solid var(--ink-700);background:var(--ink-900);color:var(--muted);margin-top:10px}
+  .note b{color:var(--text);font-weight:500}
+  .note .k{flex:none;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding-top:3px;color:var(--faint);width:62px}
+  .note.bad{border-color:color-mix(in srgb,var(--danger) 40%,transparent)} .note.bad .k{color:var(--danger)}
+  .note.warn{border-color:color-mix(in srgb,var(--warn) 36%,transparent)} .note.warn .k{color:var(--warn)}
+
+  .att{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .att div{aspect-ratio:1;border-radius:5px;display:grid;place-items:center;font-size:10px;color:var(--faint);background:var(--ink-800)}
+  .att .P{background:color-mix(in srgb,var(--ok) 22%,var(--ink-850));color:var(--ok)}
+  .att .A{background:color-mix(in srgb,var(--danger) 22%,var(--ink-850));color:var(--danger)}
+  .att .L{background:color-mix(in srgb,var(--warn) 20%,var(--ink-850));color:var(--warn)}
+  .att .W{background:color-mix(in srgb,var(--info) 18%,var(--ink-850));color:var(--info)}
+  .att .O{opacity:.35}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--faint);margin-top:12px;flex-wrap:wrap}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px}
+
+  .matrix td,.matrix th{padding:8px 10px;font-size:12px}
+  .matrix .yes{color:var(--ok)} .matrix .no{color:var(--ink-600)}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink-800);border:1px solid var(--ink-700);padding:10px 16px;border-radius:9px;font-size:12.5px;z-index:80;box-shadow:0 12px 30px -8px #000}
+  .toast[hidden]{display:none}
+
+  .banner{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--gold-500) 7%,var(--ink-900));border:1px solid color-mix(in srgb,var(--gold-500) 25%,transparent);border-radius:var(--r);padding:11px 14px;font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  .banner b{color:var(--gold-400);font-weight:500}
+
+  code{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--gold-400)}
+  footer{padding:16px 22px 40px;color:var(--faint);font-size:11.5px;max-width:1220px}
+
+  @media(max-width:900px){.shell{grid-template-columns:1fr}aside{display:none}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><b>AMS</b><span>Global ERP</span></div>
+    <nav id="nav"></nav>
+  </aside>
+  <main>
+    <header class="top">
+      <div class="drop" id="entDrop">
+        <button id="entBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="code" id="entCode">ADZ</span><span id="entName">TheAdzplug</span>
+          <span style="color:var(--faint)">▾</span>
+        </button>
+        <div class="menu" id="entMenu" hidden></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="drop" id="roleDrop">
+        <button id="roleBtn" aria-haspopup="true" aria-expanded="false">
+          <span style="color:var(--faint);font-size:11px">Signed in as</span>
+          <b id="roleName" style="font-weight:500">Super Admin</b>
+          <span style="color:var(--faint)">▾</span>
+        </button>
+        <div class="menu" id="roleMenu" hidden style="left:auto;right:0"></div>
+      </div>
+    </header>
+    <div class="wrap" id="view"></div>
+    <footer id="foot"></footer>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="drawer" id="drawer" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ================= money engine (integer paise) ================= */
+const P=r=>Math.round(r*100), pct=(b,p)=>Math.round(b*p/100);
+const rnd=(p,m)=>m==='CEIL'?Math.ceil(p/100)*100:Math.round(p/100)*100;
+const fmt=p=>'₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0=p=>'₹'+Math.round(p/100).toLocaleString('en-IN');
+const compact=p=>{const r=p/100;
+  if(r>=1e7) return '₹'+(r/1e7).toFixed(2)+' Cr';
+  if(r>=1e5) return '₹'+(r/1e5).toFixed(2)+' L';
+  return '₹'+Math.round(r).toLocaleString('en-IN');};
+
+const PF={ee:12,er:12,eps:8.33,edli:.5,admin:.5,ceiling:P(15000)};
+const ESI={ee:.75,er:3.25,ceiling:P(21000)};
+
+const STRUCT={
+  FULL_TIME:[{c:'BASIC',n:'Basic salary',k:'PG',v:40,pf:1},{c:'HRA',n:'House rent allowance',k:'PB',v:40},
+             {c:'CONV',n:'Conveyance',k:'FL',v:1600,cap:1600},{c:'SPECIAL',n:'Special allowance',k:'BAL'}],
+  INTERN:[{c:'BASIC',n:'Basic salary',k:'PG',v:70,pf:1},{c:'SPECIAL',n:'Special allowance',k:'PG',v:30}],
+};
+STRUCT.CONTRACT=STRUCT.FULL_TIME; STRUCT.PART_TIME=STRUCT.FULL_TIME;
+
+function breakup(type,gross){
+  const rows=STRUCT[type]||STRUCT.FULL_TIME, out=new Map();
+  const ord=[...rows].sort((a,b)=>(a.c==='BASIC'?-1:b.c==='BASIC'?1:0)||(a.k==='BAL'?1:b.k==='BAL'?-1:0));
+  for(const c of ord){
+    let a=0;
+    if(c.k==='PG')a=pct(gross,c.v); else if(c.k==='PB')a=pct(out.get('BASIC'),c.v);
+    else if(c.k==='FL')a=P(c.v); else a=Math.max(0,gross-[...out.values()].reduce((x,y)=>x+y,0));
+    if(c.cap)a=Math.min(a,P(c.cap));
+    out.set(c.c,rnd(a));
+  }
+  const bal=ord.find(c=>c.k==='BAL'), tot=[...out.values()].reduce((a,b)=>a+b,0);
+  if(bal&&tot!==gross) out.set(bal.c,out.get(bal.c)+(gross-tot));
+  const comps=ord.map(c=>({...c,amount:out.get(c.c)}));
+  return {comps,gross:comps.reduce((a,c)=>a+c.amount,0),pfBase:comps.filter(c=>c.pf).reduce((a,c)=>a+c.amount,0),
+          esiBase:comps.reduce((a,c)=>a+c.amount,0)};
+}
+function computePf(w){const wage=Math.min(w,PF.ceiling);
+  const erTotal=rnd(pct(wage,PF.er)), eps=Math.min(rnd(pct(wage,PF.eps)),erTotal);
+  return {wage,ee:rnd(pct(wage,PF.ee)),erTotal,eps,epf:erTotal-eps,edli:rnd(pct(wage,PF.edli)),admin:rnd(pct(wage,PF.admin))};}
+function computeEsi(w,wps){ if(wps>ESI.ceiling) return {applicable:false,ee:0,er:0,sticky:false};
+  return {applicable:true,ee:rnd(pct(w,ESI.ee),'CEIL'),er:rnd(pct(w,ESI.er),'CEIL'),sticky:w>ESI.ceiling};}
+
+function payFor(emp,ent){
+  const b=breakup(emp.type,emp.gross);
+  const pf = ent.pf && (emp.pfOverride ?? true) ? computePf(b.pfBase):null;
+  const esi= ent.esi ? computeEsi(b.esiBase,emp.wps??emp.gross):null;
+  const erAdd=(pf?.erTotal??0)+(esi?.applicable?esi.er:0);
+  const gross=b.gross, ded=(pf?.ee??0)+(esi?.applicable?esi.ee:0);
+  return {b,pf,esi,gross,ded,net:gross-ded,ctc:gross+erAdd,
+          outflow:gross+erAdd+(pf?.edli??0)+(pf?.admin??0)};
+}
+
+/* ================= seeded data ================= */
+const ENTITIES=[
+  {code:'ADZ',name:'TheAdzplug',pf:1,esi:1,pt:0,tds:1,state:'Delhi'},
+  {code:'SNK',name:'SnackMedia',pf:1,esi:0,pt:0,tds:1,state:'Delhi'},
+  {code:'DGC',name:'Digi Clickk',pf:0,esi:0,pt:0,tds:1,state:'Delhi'},
+  {code:'INL',name:'Inloop',pf:1,esi:1,pt:1,tds:1,state:'Maharashtra'},
+  {code:'DTX',name:'Dotix',pf:0,esi:0,pt:1,tds:1,state:'Karnataka'},
+  {code:'AMS',name:'AMS Group',pf:1,esi:1,pt:0,tds:1,state:'Delhi'},
+];
+const DEPTS=['Engineering','Design','Sales','Finance','HR','Operations'];
+const ROLES={
+  SUPER_ADMIN:{label:'Super Admin',perms:'*'},
+  HR_ADMIN:{label:'HR Admin',perms:['dashboard','employee','department','attendance','leave','leave:approve','asset','report','bulk']},
+  PAYROLL_ADMIN:{label:'Payroll Admin',perms:['dashboard','employee','payroll','payslip','statutory','report']},
+  FINANCE_ADMIN:{label:'Finance Admin',perms:['dashboard','vendor','expense','invoice','statutory','report','payroll:read']},
+  EMPLOYEE:{label:'Employee',perms:['dashboard','payslip:self','leave:self','asset:self']},
+};
+
+const FIRST=['Aarav','Diya','Rohan','Ishita','Kabir','Ananya','Vivaan','Meera','Arjun','Saanvi','Nikhil','Priya','Rahul','Tara','Dev','Neha','Karan','Sneha','Aditya','Riya','Manav','Pooja','Yash','Isha'];
+const LAST=['Sharma','Verma','Iyer','Kapoor','Nair','Bose','Reddy','Chopra','Menon','Joshi','Gupta','Rao','Malhotra','Desai'];
+const TITLES=['Software Engineer','Senior Engineer','Product Designer','Account Manager','Accountant','HR Executive','Operations Lead','Growth Marketer','QA Engineer','Intern'];
+
+function seedRandom(s){let x=s;return()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296;};}
+function buildEmployees(){
+  const out=[];let id=1;
+  ENTITIES.forEach((ent,ei)=>{
+    const rand=seedRandom(ei*97+13);
+    const n=[9,7,5,8,4,6][ei];
+    for(let i=0;i<n;i++){
+      const fn=FIRST[Math.floor(rand()*FIRST.length)], ln=LAST[Math.floor(rand()*LAST.length)];
+      const isIntern=rand()<0.16;
+      const title=isIntern?'Intern':TITLES[Math.floor(rand()*(TITLES.length-1))];
+      const grossR=isIntern?[11000,14000,16000][Math.floor(rand()*3)]
+                   :[18000,20000,26000,34000,48000,72000,95000][Math.floor(rand()*7)];
+      const joinY=2021+Math.floor(rand()*5), joinM=Math.floor(rand()*12), joinD=1+Math.floor(rand()*28);
+      const wpsR = grossR>21000 && rand()<0.35 ? 20000 : grossR; // some were covered before a raise
+      out.push({
+        id:'E'+(id++), entity:ent.code,
+        code:ent.code+(1000+i+1),
+        first:fn,last:ln,name:fn+' '+ln,
+        email:(fn+'.'+ln).toLowerCase()+'@'+ent.name.toLowerCase().replace(/\s/g,'')+'.in',
+        dept:DEPTS[Math.floor(rand()*DEPTS.length)],
+        title, type:isIntern?'INTERN':'FULL_TIME',
+        gross:P(grossR), wps:P(wpsR),
+        joined:new Date(Date.UTC(joinY,joinM,joinD)),
+        dob:new Date(Date.UTC(1990+Math.floor(rand()*12),Math.floor(rand()*12),1+Math.floor(rand()*28))),
+        status: rand()<0.06?'NOTICE':'ACTIVE',
+        pan:'ABCPD'+(1000+Math.floor(rand()*8999))+'K',
+        aadhaar:String(2000+Math.floor(rand()*7999))+' '+String(1000+Math.floor(rand()*8999))+' '+String(1000+Math.floor(rand()*8999)),
+        bank:'50100'+String(100000000+Math.floor(rand()*899999999)),
+        uan:'1012'+String(10000000+Math.floor(rand()*89999999)),
+        biometric:'BIO'+(2000+id),
+      });
+    }
+  });
+  return out;
+}
+const EMPLOYEES=buildEmployees();
+
+const LEAVES=[
+  {id:'L1',emp:'E1',type:'Casual',from:'2026-07-14',to:'2026-07-15',days:2,reason:'Family function',status:'PENDING'},
+  {id:'L2',emp:'E3',type:'Sick',from:'2026-07-07',to:'2026-07-07',days:1,reason:'Fever',status:'PENDING'},
+  {id:'L3',emp:'E5',type:'Earned',from:'2026-07-20',to:'2026-07-24',days:5,reason:'Travel',status:'PENDING'},
+  {id:'L4',emp:'E2',type:'Casual',from:'2026-06-30',to:'2026-06-30',days:1,reason:'Personal',status:'APPROVED'},
+  {id:'L5',emp:'E4',type:'Sick',from:'2026-06-18',to:'2026-06-19',days:2,reason:'Migraine',status:'REJECTED'},
+];
+const VENDORS=[
+  {name:'Meta Platforms India',cat:'Ad spend',gstin:'27AACCF1234M1Z5',tds:'194C',ent:'ADZ'},
+  {name:'Google India Pvt Ltd',cat:'Ad spend',gstin:'29AACCG0527D1Z8',tds:'194C',ent:'ADZ'},
+  {name:'WeWork India',cat:'Rent',gstin:'07AAECW1234N1Z2',tds:'194I',ent:'AMS'},
+  {name:'Zoho Corporation',cat:'Software',gstin:'33AAACZ1234P1ZQ',tds:'194J',ent:'SNK'},
+  {name:'Sharma & Associates',cat:'Professional fees',gstin:'07AAFFS1234R1Z9',tds:'194J',ent:'INL'},
+];
+const EXPENSES=[
+  {ent:'ADZ',desc:'Meta ad spend — June',vendor:'Meta Platforms India',amt:P(1840000),status:'PAID',date:'2026-06-30'},
+  {ent:'ADZ',desc:'Google Ads — June',vendor:'Google India Pvt Ltd',amt:P(920000),status:'APPROVED',date:'2026-07-01'},
+  {ent:'AMS',desc:'Office rent — July',vendor:'WeWork India',amt:P(285000),status:'PENDING',date:'2026-07-05'},
+  {ent:'SNK',desc:'Zoho One — annual',vendor:'Zoho Corporation',amt:P(148000),status:'PAID',date:'2026-05-12'},
+  {ent:'INL',desc:'Statutory audit retainer',vendor:'Sharma & Associates',amt:P(75000),status:'PENDING',date:'2026-07-08'},
+];
+const INVOICES=[
+  {ent:'ADZ',no:'ADZ/26-27/018',client:'Nykaa Fashion',amt:P(1250000),due:'2026-07-18',status:'SENT'},
+  {ent:'ADZ',no:'ADZ/26-27/017',client:'boAt Lifestyle',amt:P(880000),due:'2026-06-28',status:'OVERDUE'},
+  {ent:'SNK',no:'SNK/26-27/006',client:'Swiggy Instamart',amt:P(640000),due:'2026-07-25',status:'SENT'},
+  {ent:'INL',no:'INL/26-27/011',client:'Tata 1mg',amt:P(1450000),due:'2026-07-11',status:'SENT'},
+  {ent:'DGC',no:'DGC/26-27/003',client:'Licious',amt:P(320000),due:'2026-06-15',status:'PAID'},
+];
+const ASSETS=[
+  {ent:'ADZ',tag:'ADZ-LT-014',item:'MacBook Pro 14" M4',assigned:'E1',since:'2025-03-11',status:'ASSIGNED'},
+  {ent:'ADZ',tag:'ADZ-LT-015',item:'Dell Latitude 5450',assigned:'E2',since:'2024-11-02',status:'ASSIGNED'},
+  {ent:'ADZ',tag:'ADZ-MN-006',item:'LG 27" 4K monitor',assigned:null,since:null,status:'IN_STOCK'},
+  {ent:'SNK',tag:'SNK-LT-004',item:'MacBook Air M3',assigned:null,since:null,status:'REPAIR'},
+  {ent:'INL',tag:'INL-PH-002',item:'iPhone 15',assigned:null,since:null,status:'IN_STOCK'},
+];
+const DUE=[
+  {kind:'PF',label:'PF ECR filing & payment',day:15,needs:'pf'},
+  {kind:'ESI',label:'ESI contribution',day:15,needs:'esi'},
+  {kind:'TDS',label:'TDS deposit (salary)',day:7,needs:'tds'},
+  {kind:'PT',label:'Professional tax return',day:20,needs:'pt'},
+];
+
+/* ================= app state ================= */
+let entity=ENTITIES[0], role='SUPER_ADMIN', view='dashboard';
+let payrollState='DRAFT';
+const audit=[];
+const TODAY=new Date(Date.UTC(2026,6,9));
+
+function can(p){
+  const r=ROLES[role];
+  if(r.perms==='*') return true;
+  return r.perms.some(x=>x===p||p.startsWith(x+':')||x.startsWith(p+':'));
+}
+function log(action,target,detail){
+  audit.unshift({at:new Date(),actor:ROLES[role].label,entity:entity.code,action,target,detail});
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2600);}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const initials=n=>n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+const dt=d=>new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const dtShort=d=>new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const emps=()=>EMPLOYEES.filter(e=>e.entity===entity.code);
+const mask=v=>v.slice(0,2)+'••••••'+v.slice(-3);
+
+/* ================= navigation ================= */
+const NAV=[
+  ['Overview',[['dashboard','Dashboard','dashboard'],['companies','Companies','company']]],
+  ['People',[['employees','Employees','employee'],['departments','Departments','department'],
+             ['attendance','Attendance','attendance'],['leave','Leave management','leave']]],
+  ['Payroll',[['payroll','Salary processing','payroll'],['payslips','Payslips','payslip'],
+              ['statutory','TDS & statutory','statutory']]],
+  ['Finance',[['vendors','Vendors','vendor'],['expenses','Expenses','expense'],['invoices','Invoices','invoice']]],
+  ['Assets',[['assets','Asset management','asset']]],
+  ['Admin',[['roles','Roles & permissions','role'],['audit','Audit log','audit'],['settings','System settings','setting']]],
+];
+function renderNav(){
+  $('nav').innerHTML=NAV.map(([sec,items])=>{
+    const vis=items.filter(([,,perm])=>can(perm));
+    if(!vis.length) return '';
+    return `<div class="navsec"><p>${sec}</p>${vis.map(([id,label])=>
+      `<a class="${view===id?'on':''}" onclick="go('${id}')"><i class="dot"></i>${label}</a>`).join('')}</div>`;
+  }).join('');
+}
+function go(v){ if(!v) return; view=v; closeDrawer(); renderNav(); render(); window.scrollTo(0,0); }
+
+/* ================= views ================= */
+const V={};
+
+V.dashboard=()=>{
+  const list=emps(), active=list.filter(e=>e.status==='ACTIVE');
+  const runs=list.map(e=>payFor(e,entity));
+  const cost=runs.reduce((a,r)=>a+r.outflow,0);
+  const byDept={}; active.forEach(e=>byDept[e.dept]=(byDept[e.dept]||0)+1);
+  const joiners=[...list].sort((a,b)=>b.joined-a.joined).slice(0,4);
+  const bdays=list.filter(e=>e.dob.getUTCMonth()===6).slice(0,4);
+  const pend=LEAVES.filter(l=>l.status==='PENDING'&&list.some(e=>e.id===l.emp));
+
+  const alerts=DUE.filter(d=>entity[d.needs]).map(d=>{
+    const due=new Date(Date.UTC(2026,6,d.day));
+    const days=Math.round((due-TODAY)/864e5);
+    return {...d,days,due};
+  }).sort((a,b)=>a.days-b.days);
+
+  const donut=(()=>{
+    const tot=active.length||1, colors=['#e0b23c','#5b8dd9','#4ea87a','#9b7fd4','#d9614f','#8b93a1'];
+    let a=0;
+    const arcs=Object.entries(byDept).map(([d,n],i)=>{
+      const frac=n/tot, start=a; a+=frac;
+      const [x1,y1]=[Math.cos(2*Math.PI*start-Math.PI/2)*54+70,Math.sin(2*Math.PI*start-Math.PI/2)*54+70];
+      const [x2,y2]=[Math.cos(2*Math.PI*a-Math.PI/2)*54+70,Math.sin(2*Math.PI*a-Math.PI/2)*54+70];
+      return `<path d="M${x1} ${y1}A54 54 0 ${frac>.5?1:0} 1 ${x2} ${y2}" stroke="${colors[i%6]}" stroke-width="15" fill="none"/>`;
+    }).join('');
+    const legend=Object.entries(byDept).map(([d,n],i)=>
+      `<div style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)">
+        <i style="width:8px;height:8px;border-radius:2px;background:${colors[i%6]}"></i>${d}
+        <span class="tab" style="margin-left:auto;color:var(--text)">${n}</span></div>`).join('');
+    return `<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+      <svg width="140" height="140" viewBox="0 0 140 140">${arcs}
+        <text x="70" y="68" text-anchor="middle" fill="#e8eaee" font-size="22" font-family="Inter Tight">${active.length}</text>
+        <text x="70" y="84" text-anchor="middle" fill="#5b6373" font-size="9" letter-spacing="1.5">ACTIVE</text></svg>
+      <div style="display:grid;gap:7px;flex:1;min-width:150px">${legend}</div></div>`;
+  })();
+
+  return `
+  <div class="pagehd"><div><h1>Good evening, Aakash</h1>
+    <p>${entity.name} · Thursday, 9 July 2026</p></div></div>
+
+  <div class="cards">
+    ${card('Total employees',list.length,`${active.length} active`)}
+    ${card('Interns',list.filter(e=>e.type==='INTERN').length,'On the 70% basic structure')}
+    ${card('Monthly outflow',compact(cost),'Gross + employer statutory')}
+    ${card('Pending leave',pend.length,pend.length?'Awaiting approval':'Nothing to approve')}
+    ${card('Open invoices',INVOICES.filter(i=>i.ent===entity.code&&i.status!=='PAID').length,'This entity')}
+    ${card('Attendance','—','Available after biometric sync',1)}
+  </div>
+
+  <section style="margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="panel p"><h3 style="font-size:15px;margin-bottom:14px">Headcount by department</h3>${donut}</div>
+    <div class="panel p"><h3 style="font-size:15px;margin-bottom:12px">Statutory calendar</h3>
+      ${alerts.length?alerts.map(a=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--ink-800)">
+          <span class="pill ${a.days<0?'p-dgr':a.days<=5?'p-warn':'p-info'}">${a.kind}</span>
+          <div style="flex:1"><div style="font-size:12.5px">${a.label}</div>
+            <div style="font-size:11px;color:var(--faint)">Due ${dt(a.due)}</div></div>
+          <div class="tab" style="font-size:12px;color:${a.days<0?'var(--danger)':'var(--muted)'}">
+            ${a.days<0?Math.abs(a.days)+'d late':a.days+'d'}</div>
+        </div>`).join(''):`<p class="empty" style="padding:24px">No statute is switched on for ${entity.name}.</p>`}
+      <div class="note"><span class="k">Derived</span><span>These are computed from this entity's toggles and due-date config. Nothing is stored, so switching off PF removes its alert everywhere at once.</span></div>
+    </div>
+  </section>
+
+  <section style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    ${people('Recent joiners',joiners,e=>dt(e.joined))}
+    ${people('Birthdays this month',bdays,e=>dtShort(e.dob))}
+  </section>`;
+};
+
+const card=(l,v,s,empty)=>`<div class="card"><p>${l}</p>
+  <div class="v tab ${empty?'empty':''}">${v}</div><div class="sub">${s}</div></div>`;
+
+const people=(title,list,fn)=>`<div class="panel p"><h3 style="font-size:15px;margin-bottom:10px">${title}</h3>
+  ${list.length?list.map(e=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ink-800)">
+    <div class="av">${initials(e.name)}</div>
+    <div style="flex:1;min-width:0"><b style="font-size:13px;font-weight:500">${e.name}</b>
+      <div style="font-size:11px;color:var(--faint)">${e.title}</div></div>
+    <span class="tab" style="font-size:11.5px;color:var(--muted)">${fn(e)}</span></div>`).join('')
+  :`<p class="empty">Nothing here yet.</p>`}</div>`;
+
+V.employees=()=>{
+  const list=emps();
+  return `<div class="pagehd"><div><h1>Employees</h1><p>${list.length} in ${entity.name}. Switch companies and this list changes — the query is scoped by the token, not the URL.</p></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" onclick="deny('bulk upload')">Bulk upload</button>
+    <button class="btn" ${can('employee:create')?`onclick="deny('employee creation')"`:'disabled'}>Add employee</button></div>
+  <div class="panel">
+    <div class="toolbar">
+      <div class="search"><span style="color:var(--faint)">⌕</span><input id="q" placeholder="Search by name, code or email" oninput="filterEmp()"></div>
+      <select class="sel" id="fdept" onchange="filterEmp()"><option value="">All departments</option>${DEPTS.map(d=>`<option>${d}</option>`).join('')}</select>
+      <select class="sel" id="ftype" onchange="filterEmp()"><option value="">All types</option><option value="FULL_TIME">Full time</option><option value="INTERN">Intern</option></select>
+    </div>
+    <table><thead><tr><th>Employee</th><th>Code</th><th>Department</th><th>Type</th><th class="r">Gross</th><th class="r">Net (est.)</th><th>Status</th></tr></thead>
+    <tbody id="empBody"></tbody></table>
+  </div>
+  <div class="note"><span class="k">Note</span><span>Net is computed live by the payroll engine using <b>${entity.name}</b>'s compliance posture. PF is ${entity.pf?'on':'<b>off</b>'} and ESI is ${entity.esi?'on':'<b>off</b>'} here, so the same salary yields a different net in a different company.</span></div>`;
+};
+function filterEmp(){
+  const q=($('q')?.value||'').toLowerCase(), d=$('fdept')?.value, t=$('ftype')?.value;
+  const list=emps().filter(e=>(!q||`${e.name} ${e.code} ${e.email}`.toLowerCase().includes(q))&&(!d||e.dept===d)&&(!t||e.type===t));
+  $('empBody').innerHTML=list.length?list.map(e=>{
+    const p=payFor(e,entity);
+    return `<tr class="clickable" onclick="openEmp('${e.id}')">
+      <td><div class="who"><div class="av">${initials(e.name)}</div><div><b>${e.name}</b><span>${e.title}</span></div></div></td>
+      <td class="tab" style="font-size:12px">${e.code}</td><td>${e.dept}</td>
+      <td><span class="pill ${e.type==='INTERN'?'p-gold':'p-off'}">${e.type==='INTERN'?'Intern':'Full time'}</span></td>
+      <td class="r tab">${fmt0(e.gross)}</td><td class="r tab">${fmt0(p.net)}</td>
+      <td><span class="pill ${e.status==='ACTIVE'?'p-ok':'p-warn'}">${e.status==='ACTIVE'?'Active':'Notice'}</span></td></tr>`;
+  }).join(''):`<tr><td colspan="7"><div class="empty"><b>No employees match</b>Clear the filters, or add someone.</div></td></tr>`;
+}
+
+V.departments=()=>{
+  const list=emps();
+  const rows=DEPTS.map(d=>{
+    const m=list.filter(e=>e.dept===d);
+    const cost=m.reduce((a,e)=>a+payFor(e,entity).outflow,0);
+    return {d,n:m.length,cost};
+  }).filter(r=>r.n);
+  return `<div class="pagehd"><div><h1>Departments</h1><p>Cost is the true monthly outflow, employer statutory included.</p></div></div>
+  <div class="panel"><table><thead><tr><th>Department</th><th class="r">Headcount</th><th class="r">Monthly outflow</th><th class="r">Average</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td style="color:var(--text)">${r.d}</td><td class="r tab">${r.n}</td>
+    <td class="r tab">${fmt0(r.cost)}</td><td class="r tab" style="color:var(--muted)">${fmt0(Math.round(r.cost/r.n))}</td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+
+V.attendance=()=>{
+  const list=emps().filter(e=>e.status==='ACTIVE');
+  const e=list[0];
+  const rand=seedRandom(entity.code.charCodeAt(0)*31);
+  const days=[];
+  for(let i=1;i<=31;i++){
+    const d=new Date(Date.UTC(2026,6,i));
+    if(i>9){days.push(['O',i]);continue;}
+    if(d.getUTCDay()===0){days.push(['O',i]);continue;}
+    const r=rand();
+    days.push([r<.72?'P':r<.82?'W':r<.92?'L':'A',i]);
+  }
+  const pad=new Date(Date.UTC(2026,6,1)).getUTCDay();
+  return `<div class="pagehd"><div><h1>Attendance</h1><p>July 2026 · ${e?e.name:'—'}</p></div>
+    <div class="spacer"></div><button class="btn ghost" onclick="deny('biometric sync')">Sync ESSL device</button></div>
+  <div class="banner"><span>⚠</span><span><b>Demo data.</b> The real module reads from the ESSL biometric device over its configured IP and port, and validates the clock-in against the work location's geofence radius. Nothing here is synced.</span></div>
+  <div class="panel p" style="max-width:520px">
+    <div class="att" style="margin-bottom:6px">${['S','M','T','W','T','F','S'].map(d=>`<div style="background:none;color:var(--faint);font-size:9px;letter-spacing:.1em">${d}</div>`).join('')}</div>
+    <div class="att">${'<div style="background:none"></div>'.repeat(pad)}${days.map(([s,i])=>`<div class="${s}">${i}</div>`).join('')}</div>
+    <div class="legend">
+      <span><i style="background:color-mix(in srgb,var(--ok) 40%,transparent)"></i>Present</span>
+      <span><i style="background:color-mix(in srgb,var(--info) 35%,transparent)"></i>Work from home</span>
+      <span><i style="background:color-mix(in srgb,var(--warn) 35%,transparent)"></i>Leave</span>
+      <span><i style="background:color-mix(in srgb,var(--danger) 40%,transparent)"></i>Absent</span>
+      <span><i style="background:var(--ink-800)"></i>Weekly off / future</span>
+    </div>
+  </div>`;
+};
+
+V.leave=()=>{
+  const ids=new Set(emps().map(e=>e.id));
+  const rows=LEAVES.filter(l=>ids.has(l.emp));
+  const nameOf=id=>EMPLOYEES.find(e=>e.id===id)?.name??'—';
+  const approver=can('leave:approve');
+  return `<div class="pagehd"><div><h1>Leave management</h1>
+    <p>${approver?'You can approve here.':`Signed in as ${ROLES[role].label} — approval needs <code>leave:approve</code>.`}</p></div></div>
+  <div class="panel"><table><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th class="r">Days</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.length?rows.map(l=>`<tr>
+    <td><div class="who"><div class="av">${initials(nameOf(l.emp))}</div><div><b>${nameOf(l.emp)}</b></div></div></td>
+    <td>${l.type}</td><td class="tab" style="font-size:12px">${dtShort(l.from)} – ${dtShort(l.to)}</td>
+    <td class="r tab">${l.days}</td><td style="color:var(--muted)">${l.reason}</td>
+    <td><span class="pill ${l.status==='APPROVED'?'p-ok':l.status==='REJECTED'?'p-dgr':'p-warn'}">${l.status[0]+l.status.slice(1).toLowerCase()}</span></td>
+    <td class="r">${l.status==='PENDING'?`
+      <button class="btn sm ghost" ${approver?`onclick="decide('${l.id}','REJECTED')"`:'disabled'}>Reject</button>
+      <button class="btn sm" ${approver?`onclick="decide('${l.id}','APPROVED')"`:'disabled'}>Approve</button>`:''}</td>
+  </tr>`).join(''):`<tr><td colspan="7"><div class="empty"><b>No leave requests</b>Nobody in ${entity.name} has applied.</div></td></tr>`}
+  </tbody></table></div>`;
+};
+function decide(id,status){
+  const l=LEAVES.find(x=>x.id===id); l.status=status;
+  log(status==='APPROVED'?'LEAVE_APPROVED':'LEAVE_REJECTED','Leave '+id,`${EMPLOYEES.find(e=>e.id===l.emp).name}, ${l.days}d ${l.type.toLowerCase()}`);
+  toast(`Leave ${status.toLowerCase()} · written to audit log`); render();
+}
+
+V.payroll=()=>{
+  const list=emps().filter(e=>e.status!=='EXITED');
+  const runs=list.map(e=>({e,p:payFor(e,entity)}));
+  const t=k=>runs.reduce((a,r)=>a+k(r.p),0);
+  const canRun=can('payroll:approve')||role==='SUPER_ADMIN'||role==='PAYROLL_ADMIN';
+  const next={DRAFT:'Approve run',APPROVED:'Mark as paid',PAID:'Locked'}[payrollState];
+  return `<div class="pagehd"><div><h1>Salary processing</h1><p>July 2026 · ${entity.name} · ${list.length} employees</p></div>
+    <div class="spacer"></div>
+    <span class="pill ${payrollState==='PAID'?'p-ok':payrollState==='APPROVED'?'p-info':'p-warn'}" style="align-self:center">${payrollState}</span>
+    <button class="btn" ${canRun&&payrollState!=='PAID'?`onclick="advance()"`:'disabled'}>${next}</button></div>
+
+  <div class="cards" style="margin-bottom:14px">
+    ${card('Gross',compact(t(p=>p.gross)),'Sum of earnings')}
+    ${card('Employee deductions',compact(t(p=>p.ded)),'PF + ESI, pre-tax')}
+    ${card('Net payable',compact(t(p=>p.net)),'Before income tax')}
+    ${card('True outflow',compact(t(p=>p.outflow)),'Incl. EDLI + admin')}
+  </div>
+
+  <div class="panel"><table><thead><tr><th>Employee</th><th class="r">Gross</th><th class="r">Basic</th>
+    <th class="r">PF (ee)</th><th class="r">ESI (ee)</th><th class="r">Net</th><th class="r">Employer cost</th></tr></thead><tbody>
+  ${runs.map(({e,p})=>`<tr class="clickable" onclick="openEmp('${e.id}',2)">
+    <td><div class="who"><div class="av">${initials(e.name)}</div><div><b>${e.name}</b><span>${e.code}</span></div></div></td>
+    <td class="r tab">${fmt0(p.gross)}</td>
+    <td class="r tab" style="color:var(--muted)">${fmt0(p.b.comps.find(c=>c.c==='BASIC').amount)}</td>
+    <td class="r tab">${p.pf?fmt0(p.pf.ee):'<span style="color:var(--ink-600)">—</span>'}</td>
+    <td class="r tab">${p.esi?.applicable?fmt0(p.esi.ee)+(p.esi.sticky?' <span class="pill p-warn" style="font-size:9px">sticky</span>':''):'<span style="color:var(--ink-600)">—</span>'}</td>
+    <td class="r tab" style="color:var(--gold-400)">${fmt0(p.net)}</td>
+    <td class="r tab" style="color:var(--muted)">${fmt0(p.outflow)}</td></tr>`).join('')}
+  </tbody></table></div>
+
+  ${runs.some(r=>r.p.esi?.sticky)?`<div class="note warn"><span class="k">ESI</span><span>
+    Rows marked <b>sticky</b> earn above ₹21,000 but were covered when the contribution period opened, so ESI continues until it closes. A monthly <code>IF(gross&lt;=21000,…)</code> would drop them and under-remit.</span></div>`:''}
+  <div class="note"><span class="k">Not shown</span><span>Income tax. TDS depends on regime election, declared investments and prior-employer income — none of which belong in a salary register. It is computed at payslip generation.</span></div>`;
+};
+function advance(){
+  payrollState=payrollState==='DRAFT'?'APPROVED':'PAID';
+  log('PAYROLL_'+payrollState,'July 2026 run',`${emps().length} employees, ${entity.name}`);
+  toast(`Payroll run ${payrollState.toLowerCase()}`); render();
+}
+
+V.payslips=()=>{
+  const list=emps();
+  const e=list[0];
+  if(!e) return `<div class="pagehd"><h1>Payslips</h1></div><div class="panel"><div class="empty"><b>Nobody to pay</b>This entity has no employees.</div></div>`;
+  const p=payFor(e,entity);
+  return `<div class="pagehd"><div><h1>Payslips</h1><p>July 2026 · generated from the same engine that runs payroll</p></div>
+    <div class="spacer"></div><button class="btn ghost" onclick="deny('PDF export')">Download PDF</button></div>
+  <div class="panel p" style="max-width:600px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--ink-800)">
+      <div><div style="font-family:'Bricolage Grotesque';font-size:17px;color:var(--gold-500)">${entity.name}</div>
+        <div style="font-size:11px;color:var(--faint);margin-top:2px">Payslip for July 2026</div></div>
+      <div style="text-align:right"><div style="font-size:13px">${e.name}</div>
+        <div class="tab" style="font-size:11px;color:var(--faint)">${e.code} · ${e.title}</div></div>
+    </div>
+    <table style="margin-top:6px"><tbody>
+    ${p.b.comps.map(c=>`<tr><td style="color:var(--muted)">${c.n}</td><td class="r tab">${fmt(c.amount)}</td></tr>`).join('')}
+    <tr><td><b>Gross earnings</b></td><td class="r tab"><b>${fmt(p.gross)}</b></td></tr>
+    ${p.pf?`<tr><td style="color:var(--muted)">Provident fund (employee)</td><td class="r tab" style="color:var(--danger)">− ${fmt(p.pf.ee)}</td></tr>`:''}
+    ${p.esi?.applicable?`<tr><td style="color:var(--muted)">ESI (employee)</td><td class="r tab" style="color:var(--danger)">− ${fmt(p.esi.ee)}</td></tr>`:''}
+    <tr><td><b>Net pay</b> <span style="color:var(--faint);font-size:11px">before income tax</span></td>
+      <td class="r tab" style="color:var(--gold-400)"><b>${fmt(p.net)}</b></td></tr>
+    </tbody></table>
+    ${p.pf?`<div class="note"><span class="k">Employer</span><span>The company additionally remits <b>${fmt(p.pf.erTotal)}</b> PF (EPS ${fmt(p.pf.eps)} + EPF ${fmt(p.pf.epf)}), <b>${fmt(p.pf.edli)}</b> EDLI and <b>${fmt(p.pf.admin)}</b> admin charge. None of it is deducted from ${e.first}.</span></div>`:
+      `<div class="note"><span class="k">Entity</span><span>${entity.name} has PF switched off, so no contribution is deducted or remitted.</span></div>`}
+  </div>`;
+};
+
+V.statutory=()=>{
+  const list=emps();
+  const runs=list.map(e=>payFor(e,entity));
+  const pfEe=runs.reduce((a,p)=>a+(p.pf?.ee??0),0), pfEr=runs.reduce((a,p)=>a+(p.pf?.erTotal??0),0);
+  const edli=runs.reduce((a,p)=>a+(p.pf?.edli??0),0), adm=runs.reduce((a,p)=>a+(p.pf?.admin??0),0);
+  const esiEe=runs.reduce((a,p)=>a+(p.esi?.applicable?p.esi.ee:0),0), esiEr=runs.reduce((a,p)=>a+(p.esi?.applicable?p.esi.er:0),0);
+  const row=(l,v,s)=>`<tr><td style="color:var(--text)">${l}</td><td class="r tab">${v}</td><td style="color:var(--faint);font-size:11.5px">${s}</td></tr>`;
+  return `<div class="pagehd"><div><h1>TDS &amp; statutory</h1><p>July 2026 liability for ${entity.name}, derived from this month's register.</p></div></div>
+  <div class="panel" style="margin-bottom:12px"><table><thead><tr><th>Head</th><th class="r">Amount</th><th>Basis</th></tr></thead><tbody>
+  ${entity.pf?row('PF — employee share',fmt(pfEe),'12% of PF wage, capped at ₹15,000')
+    +row('PF — employer share',fmt(pfEr),'12%, carved into EPS 8.33% and EPF')
+    +row('EDLI',fmt(edli),'0.5%, employer only')
+    +row('PF admin charge',fmt(adm),'0.5%, subject to an establishment minimum')
+    :row('Provident fund','—','Switched off for this entity')}
+  ${entity.esi?row('ESI — employee share',fmt(esiEe),'0.75% of gross, rounded up')
+    +row('ESI — employer share',fmt(esiEr),'3.25% of gross, rounded up')
+    :row('Employee state insurance','—','Switched off for this entity')}
+  ${entity.pt?row('Professional tax','—',`Slab-based, ${entity.state}`):row('Professional tax','—','Not applicable in '+entity.state)}
+  ${entity.tds?row('TDS on salary','—','Computed at payslip generation from regime and declarations'):''}
+  </tbody></table></div>
+  <div class="panel"><table><thead><tr><th>Return</th><th>Due</th><th>Status</th></tr></thead><tbody>
+  ${DUE.filter(d=>entity[d.needs]).map(d=>{
+    const due=new Date(Date.UTC(2026,6,d.day)), days=Math.round((due-TODAY)/864e5);
+    return `<tr><td style="color:var(--text)">${d.label}</td><td class="tab">${dt(due)}</td>
+      <td><span class="pill ${days<0?'p-dgr':days<=5?'p-warn':'p-info'}">${days<0?Math.abs(days)+' days late':'in '+days+' days'}</span></td></tr>`;
+  }).join('')||`<tr><td colspan="3"><div class="empty"><b>Nothing due</b>No statute applies to ${entity.name}.</div></td></tr>`}
+  </tbody></table></div>
+  <div class="note"><span class="k">Config</span><span>Rates, ceilings and due dates are read from versioned tables with <code>effectiveFrom</code> dates. Rerunning March payroll in November uses March's rates. Nothing above is a constant in code.</span></div>`;
+};
+
+V.vendors=()=>tableView('Vendors','Master data for TDS deduction and GST reconciliation.',
+  ['Vendor','Category','GSTIN','TDS section'],VENDORS.filter(v=>v.ent===entity.code),
+  v=>`<td style="color:var(--text)">${v.name}</td><td>${v.cat}</td><td class="tab" style="font-size:11.5px">${v.gstin}</td>
+      <td><span class="pill p-info">${v.tds}</span></td>`,'No vendors','Add one to start recording expenses against it.');
+
+V.expenses=()=>tableView('Expenses','Approval gates who can move an expense to paid.',
+  ['Description','Vendor','Date','Amount','Status'],EXPENSES.filter(e=>e.ent===entity.code),
+  e=>`<td style="color:var(--text)">${e.desc}</td><td>${e.vendor}</td><td class="tab" style="font-size:12px">${dtShort(e.date)}</td>
+      <td class="r tab">${fmt0(e.amt)}</td>
+      <td><span class="pill ${e.status==='PAID'?'p-ok':e.status==='APPROVED'?'p-info':'p-warn'}">${e.status[0]+e.status.slice(1).toLowerCase()}</span></td>`,
+  'No expenses','Nothing recorded for this entity.');
+
+V.invoices=()=>tableView('Invoices','Receivables. Overdue is derived from the due date, not stored.',
+  ['Invoice','Client','Due','Amount','Status'],INVOICES.filter(i=>i.ent===entity.code),
+  i=>`<td class="tab" style="font-size:12px;color:var(--text)">${i.no}</td><td>${i.client}</td>
+      <td class="tab" style="font-size:12px">${dtShort(i.due)}</td><td class="r tab">${fmt0(i.amt)}</td>
+      <td><span class="pill ${i.status==='PAID'?'p-ok':i.status==='OVERDUE'?'p-dgr':'p-info'}">${i.status[0]+i.status.slice(1).toLowerCase()}</span></td>`,
+  'No invoices','Nothing raised from this entity.');
+
+V.assets=()=>{
+  const rows=ASSETS.filter(a=>a.ent===entity.code);
+  const nameOf=id=>EMPLOYEES.find(e=>e.id===id)?.name??'—';
+  return `<div class="pagehd"><div><h1>Asset management</h1><p>Assignment history is what matters at exit, not the current holder.</p></div></div>
+  <div class="panel"><table><thead><tr><th>Tag</th><th>Item</th><th>Assigned to</th><th>Since</th><th>Status</th></tr></thead><tbody>
+  ${rows.length?rows.map(a=>`<tr><td class="tab" style="font-size:12px;color:var(--text)">${a.tag}</td><td>${a.item}</td>
+    <td>${a.assigned?`<div class="who"><div class="av">${initials(nameOf(a.assigned))}</div><div><b>${nameOf(a.assigned)}</b></div></div>`:'<span style="color:var(--ink-600)">Unassigned</span>'}</td>
+    <td class="tab" style="font-size:12px">${a.since?dtShort(a.since):'—'}</td>
+    <td><span class="pill ${a.status==='ASSIGNED'?'p-ok':a.status==='REPAIR'?'p-warn':'p-off'}">${a.status.replace('_',' ').toLowerCase()}</span></td></tr>`).join('')
+  :`<tr><td colspan="5"><div class="empty"><b>No assets</b>Nothing registered to ${entity.name}.</div></td></tr>`}
+  </tbody></table></div>`;
+};
+
+V.companies=()=>`<div class="pagehd"><div><h1>Companies</h1>
+  <p>PF and ESI are per entity. Toggling here changes payroll everywhere, immediately.</p></div></div>
+  <div class="panel"><table><thead><tr><th>Entity</th><th>State</th><th>Headcount</th><th>PF</th><th>ESI</th><th>PT</th><th>TDS</th></tr></thead><tbody>
+  ${ENTITIES.map(e=>`<tr class="${e.code===entity.code?'':''}" style="${e.code===entity.code?'background:color-mix(in srgb,var(--gold-500) 6%,transparent)':''}">
+    <td style="color:var(--text)"><span class="code" style="background:var(--ink-700);color:var(--muted);margin-right:8px">${e.code}</span>${e.name}</td>
+    <td>${e.state}</td><td class="tab">${EMPLOYEES.filter(x=>x.entity===e.code).length}</td>
+    ${['pf','esi','pt','tds'].map(k=>`<td><button class="pill ${e[k]?'p-ok':'p-off'}" style="cursor:pointer"
+       ${role==='SUPER_ADMIN'?`onclick="toggle('${e.code}','${k}')"`:'disabled title="Needs Super Admin"'}>${e[k]?'on':'off'}</button></td>`).join('')}
+  </tr>`).join('')}</tbody></table></div>
+  <div class="note"><span class="k">Try it</span><span>Switch <b>PF off for TheAdzplug</b>, then open Salary processing. Every deduction disappears, net pay rises, and the PF alert vanishes from the dashboard — because the alert is derived from the toggle, never stored.</span></div>`;
+function toggle(code,key){
+  const e=ENTITIES.find(x=>x.code===code); e[key]=e[key]?0:1;
+  log('COMPLIANCE_TOGGLED',e.name,`${key.toUpperCase()} → ${e[key]?'enabled':'disabled'}`);
+  if(e.code===entity.code) entity=e;
+  toast(`${key.toUpperCase()} ${e[key]?'enabled':'disabled'} for ${e.name}`); render();
+}
+
+V.roles=()=>{
+  const mods=['dashboard','employee','payroll','payslip','statutory','leave','vendor','invoice','asset','company','role'];
+  return `<div class="pagehd"><div><h1>Roles &amp; permissions</h1>
+    <p>Permissions are rows in the database, not constants. Editing a role takes effect on the next token mint — no redeploy.</p></div></div>
+  <div class="panel" style="overflow-x:auto"><table class="matrix"><thead><tr><th>Module</th>
+    ${Object.entries(ROLES).map(([k,r])=>`<th style="text-align:center;${k===role?'color:var(--gold-400)':''}">${r.label}</th>`).join('')}</tr></thead><tbody>
+  ${mods.map(m=>`<tr><td style="color:var(--text)">${m}</td>
+    ${Object.keys(ROLES).map(k=>{const saved=role;role=k;const y=can(m);role=saved;
+      return `<td style="text-align:center" class="${y?'yes':'no'}">${y?'●':'○'}</td>`;}).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  <div class="note"><span class="k">Try it</span><span>Change your role in the top-right. The sidebar rebuilds, approval buttons disable, and masked identifiers stop revealing. The real app enforces this at the query layer too — hiding a nav item is not access control.</span></div>`;
+};
+
+V.audit=()=>`<div class="pagehd"><div><h1>Audit log</h1>
+  <p>${audit.length?`${audit.length} entries this session.`:'Empty. Approve a leave request or toggle PF, then come back.'}</p></div></div>
+  <div class="panel">${audit.length?`<table><thead><tr><th>When</th><th>Actor</th><th>Entity</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead><tbody>
+  ${audit.map(a=>`<tr><td class="tab" style="font-size:11.5px;color:var(--faint)">${a.at.toLocaleTimeString('en-IN',{hour12:false})}</td>
+    <td>${a.actor}</td><td><span class="code" style="background:var(--ink-700);color:var(--muted)">${a.entity}</span></td>
+    <td class="tab" style="font-size:11.5px;color:var(--gold-400)">${a.action}</td>
+    <td style="color:var(--text)">${esc(a.target)}</td><td style="color:var(--muted)">${esc(a.detail)}</td></tr>`).join('')}
+  </tbody></table>`:`<div class="empty"><b>Nothing recorded yet</b>Every sensitive action writes here — approvals, compliance toggles, and each time someone reveals a PAN.</div>`}</div>
+  <div class="note"><span class="k">Redaction</span><span>The real writer strips <code>passwordHash</code>, <code>panEnc</code>, <code>aadhaarEnc</code> and <code>accountNumberEnc</code> before persisting. An audit log that stores the secret it was watching is a second copy of the breach.</span></div>`;
+
+V.settings=()=>`<div class="pagehd"><div><h1>System settings</h1><p>Entity-scoped. These are ${entity.name}'s.</p></div></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="panel p"><h3 style="font-size:15px;margin-bottom:12px">Payroll</h3>
+      <dl class="kv"><dt>Pay day</dt><dd>Last day of month</dd>
+      <dt>Cut-off</dt><dd>25th</dd><dt>LOP divisor</dt><dd>Calendar days</dd>
+      <dt>Net pay rounding</dt><dd>Nearest rupee</dd>
+      <dt>EDLI in CTC</dt><dd><span class="pill p-off">excluded</span></dd>
+      <dt>Admin charge in CTC</dt><dd><span class="pill p-off">excluded</span></dd></dl>
+      <div class="note"><span class="k">Policy</span><span>EDLI and admin charges are payable either way. Whether they appear inside the employee's CTC is a company decision, not a legal one.</span></div></div>
+    <div class="panel p"><h3 style="font-size:15px;margin-bottom:12px">Attendance</h3>
+      <dl class="kv"><dt>Biometric device</dt><dd class="tab" style="font-size:12px">192.168.1.201:4370</dd>
+      <dt>Sync schedule</dt><dd class="tab" style="font-size:12px">*/15 * * * *</dd>
+      <dt>Geofence</dt><dd>Enforced · 150 m radius</dd>
+      <dt>Selfie on clock-in</dt><dd>Required</dd>
+      <dt>Weekly off</dt><dd>Sunday</dd></dl>
+      <div class="note"><span class="k">Phase 4</span><span>The ESSL integration and geofence checks are specified in the schema but not yet built.</span></div></div>
+  </div>`;
+
+function tableView(title,sub,cols,rows,rowFn,eb,es){
+  return `<div class="pagehd"><div><h1>${title}</h1><p>${sub}</p></div></div>
+  <div class="panel"><table><thead><tr>${cols.map((c,i)=>`<th class="${i>=cols.length-2&&c!=='Status'?'r':''}">${c}</th>`).join('')}</tr></thead><tbody>
+  ${rows.length?rows.map(r=>`<tr>${rowFn(r)}</tr>`).join(''):`<tr><td colspan="${cols.length}"><div class="empty"><b>${eb}</b>${es}</div></td></tr>`}
+  </tbody></table></div>`;
+}
+
+/* ================= employee drawer ================= */
+let drawerEmp=null, drawerTab=0;
+function openEmp(id,tab){ drawerEmp=EMPLOYEES.find(e=>e.id===id); drawerTab=tab??0; revealed=false; renderDrawer(); }
+function closeDrawer(){ $('drawer').hidden=true; $('scrim').hidden=true; drawerEmp=null; }
+let revealed=false;
+function reveal(){
+  if(!can('employee:read')&&role!=='SUPER_ADMIN'){ deny('viewing identifiers'); return; }
+  revealed=true; log('PII_REVEALED',drawerEmp.name,'PAN, Aadhaar and bank account unmasked');
+  toast('Reveal written to audit log'); renderDrawer();
+}
+function renderDrawer(){
+  if(!drawerEmp) return;
+  const e=drawerEmp, p=payFor(e,entity);
+  const tabs=['Profile','Statutory','Salary','Documents'];
+  const body=[
+    `<dl class="kv">
+      <dt>Employee code</dt><dd class="tab">${e.code}</dd>
+      <dt>Email</dt><dd>${e.email}</dd>
+      <dt>Department</dt><dd>${e.dept}</dd>
+      <dt>Designation</dt><dd>${e.title}</dd>
+      <dt>Employment type</dt><dd>${e.type==='INTERN'?'Intern':'Full time'}</dd>
+      <dt>Date of joining</dt><dd>${dt(e.joined)}</dd>
+      <dt>Date of birth</dt><dd>${dt(e.dob)}</dd>
+      <dt>Status</dt><dd><span class="pill ${e.status==='ACTIVE'?'p-ok':'p-warn'}">${e.status.toLowerCase()}</span></dd>
+    </dl>`,
+    `<dl class="kv">
+      <dt>PAN</dt><dd class="tab">${revealed?e.pan:mask(e.pan)}${revealed?'':`<button class="reveal" onclick="reveal()">Reveal</button>`}</dd>
+      <dt>Aadhaar</dt><dd class="tab">${revealed?e.aadhaar:'•••• •••• '+e.aadhaar.slice(-4)}</dd>
+      <dt>Bank account</dt><dd class="tab">${revealed?e.bank:mask(e.bank)}</dd>
+      <dt>UAN</dt><dd class="tab">${e.uan}</dd>
+      <dt>Biometric ID</dt><dd class="tab">${e.biometric}</dd>
+      <dt>PF applicable</dt><dd>${entity.pf?`<span class="pill p-ok">yes</span> <span style="color:var(--faint);font-size:11.5px">inherited from entity</span>`:`<span class="pill p-off">no</span> <span style="color:var(--faint);font-size:11.5px">PF is off for ${entity.name}</span>`}</dd>
+      <dt>ESI applicable</dt><dd>${!entity.esi?`<span class="pill p-off">no</span> <span style="color:var(--faint);font-size:11.5px">ESI is off for ${entity.name}</span>`
+        :p.esi.applicable?`<span class="pill p-ok">yes</span>${p.esi.sticky?` <span class="pill p-warn">sticky</span>`:''}`:`<span class="pill p-off">no</span> <span style="color:var(--faint);font-size:11.5px">above ceiling at period start</span>`}</dd>
+    </dl>
+    <div class="note"><span class="k">Storage</span><span>PAN, Aadhaar and the account number are stored AES-256-GCM encrypted. Revealing one writes an audit entry naming you — check the audit log.</span></div>
+    ${p.esi?.sticky?`<div class="note warn"><span class="k">ESI</span><span>${e.first} earns ${fmt0(e.gross)}, above the ₹21,000 ceiling, but was covered when the contribution period opened. Coverage holds until the period closes.</span></div>`:''}`,
+    `<table><tbody>
+      ${p.b.comps.map(c=>`<tr><td style="color:var(--muted)">${c.n}</td><td class="r tab">${fmt(c.amount)}</td></tr>`).join('')}
+      <tr><td><b>Gross</b></td><td class="r tab"><b>${fmt(p.gross)}</b></td></tr>
+      ${p.pf?`<tr><td style="color:var(--muted)">PF — employee</td><td class="r tab" style="color:var(--danger)">− ${fmt(p.pf.ee)}</td></tr>`:''}
+      ${p.esi?.applicable?`<tr><td style="color:var(--muted)">ESI — employee</td><td class="r tab" style="color:var(--danger)">− ${fmt(p.esi.ee)}</td></tr>`:''}
+      <tr><td><b>Net</b> <span style="color:var(--faint);font-size:11px">pre-tax</span></td><td class="r tab" style="color:var(--gold-400)"><b>${fmt(p.net)}</b></td></tr>
+      ${p.pf?`<tr><td style="color:var(--muted);padding-top:16px">PF — employer (EPS ${fmt(p.pf.eps)} + EPF ${fmt(p.pf.epf)})</td><td class="r tab" style="padding-top:16px;color:var(--muted)">${fmt(p.pf.erTotal)}</td></tr>
+      <tr><td style="color:var(--muted)">EDLI</td><td class="r tab" style="color:var(--muted)">${fmt(p.pf.edli)}</td></tr>
+      <tr><td style="color:var(--muted)">PF admin charge</td><td class="r tab" style="color:var(--muted)">${fmt(p.pf.admin)}</td></tr>`:''}
+      ${p.esi?.applicable?`<tr><td style="color:var(--muted)">ESI — employer</td><td class="r tab" style="color:var(--muted)">${fmt(p.esi.er)}</td></tr>`:''}
+      <tr><td><b>True monthly outflow</b></td><td class="r tab"><b>${fmt(p.outflow)}</b></td></tr>
+    </tbody></table>
+    <div class="note"><span class="k">Structure</span><span>${e.type==='INTERN'?'Intern — basic is 70% of gross.':'Full time — basic is 40% of gross, HRA is 40% of basic.'} Structures are versioned, so changing the percentage next year does not rewrite this payslip.</span></div>`,
+    `<div class="empty"><b>No documents</b>Offer letter, PAN card and cancelled cheque upload lands in Phase 2.</div>`,
+  ][drawerTab];
+
+  $('drawer').innerHTML=`
+    <div class="dhd"><div class="av" style="width:38px;height:38px;font-size:13px">${initials(e.name)}</div>
+      <div style="flex:1"><div style="font-size:16px;font-family:'Bricolage Grotesque'">${e.name}</div>
+        <div style="font-size:11.5px;color:var(--faint)">${e.title} · ${e.dept} · ${entity.name}</div></div>
+      <button class="btn ghost sm" onclick="closeDrawer()">Close</button></div>
+    <div class="tabs">${tabs.map((t,i)=>`<button class="${i===drawerTab?'on':''}" onclick="drawerTab=${i};renderDrawer()">${t}</button>`).join('')}</div>
+    <div class="dbody">${body}</div>`;
+  $('drawer').hidden=false; $('scrim').hidden=false;
+}
+function deny(what){ toast(`${what} ships in a later phase — this demo doesn't fake it`); }
+
+/* ================= chrome ================= */
+$('entMenu').innerHTML=`<div class="hd">Companies you can access</div>`+ENTITIES.map(e=>
+  `<button data-c="${e.code}"><span class="code" style="background:var(--ink-700);color:var(--muted)">${e.code}</span>
+   <span>${e.name}</span><small>${[e.pf&&'PF',e.esi&&'ESI',e.pt&&'PT'].filter(Boolean).join(' · ')||'no statutes'}</small></button>`).join('');
+$('roleMenu').innerHTML=`<div class="hd">Switch role to test access</div>`+Object.entries(ROLES).map(([k,r])=>
+  `<button data-r="${k}"><span>${r.label}</span><small>${r.perms==='*'?'all permissions':r.perms.length+' modules'}</small></button>`).join('');
+
+const dropdown=(btn,menu)=>{
+  $(btn).onclick=ev=>{ev.stopPropagation();const m=$(menu);m.hidden=!m.hidden;$(btn).setAttribute('aria-expanded',String(!m.hidden));};
+};
+dropdown('entBtn','entMenu'); dropdown('roleBtn','roleMenu');
+document.addEventListener('click',()=>{['entMenu','roleMenu'].forEach(m=>$(m).hidden=true);});
+$('scrim').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+$('entMenu').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{
+  entity=ENTITIES.find(e=>e.code===b.dataset.c);
+  log('ENTITY_SWITCH',entity.name,'Access token re-minted with this entity\u2019s role');
+  $('entCode').textContent=entity.code; $('entName').textContent=entity.name;
+  payrollState='DRAFT'; closeDrawer(); render();
+});
+$('roleMenu').querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{
+  role=b.dataset.r; $('roleName').textContent=ROLES[role].label;
+  log('ROLE_SWITCH',ROLES[role].label,'Demo only — the real app reads the role from the database');
+  closeDrawer();
+  const allowed=NAV.flatMap(([,i])=>i).filter(([,,p])=>can(p)).map(([id])=>id);
+  if(!allowed.includes(view)) view=allowed[0]||'dashboard';
+  renderNav(); render();
+});
+
+function render(){
+  $('view').innerHTML=(V[view]||V.dashboard)();
+  if(view==='employees') filterEmp();
+  $('foot').innerHTML=`Demo build · ${EMPLOYEES.length} seeded employees across ${ENTITIES.length} entities. No database, no network. The salary engine is the production code, ported line for line — every rupee below was computed in integer paise, not floats.`;
+  renderNav();
+}
+renderNav(); render();
+</script>
+</body>
+</html>

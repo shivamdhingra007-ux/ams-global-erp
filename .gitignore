@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+build/
+
+# Never commit these. FIELD_ENCRYPTION_KEY is not recoverable, and a repo
+# containing it plus a database dump is a PAN/Aadhaar breach.
+.env
+.env.local
+.env.*.local
+
+*.log
+.DS_Store
+prisma/*.db
+coverage/

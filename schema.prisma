@@ -1,0 +1,779 @@
+// AMS Global ERP — Phase 1 schema
+// Multi-tenant: shared DB, shared schema, mandatory entityId scoping.
+// NOTHING statutory is hardcoded. All rates/ceilings/slabs live in config tables
+// with effectiveFrom/effectiveTo so historical payroll runs stay reproducible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// ENUMS
+// ---------------------------------------------------------------------------
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+  RESIGNED
+  TERMINATED
+  ON_NOTICE
+  ABSCONDING
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+  CONSULTANT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+  LOCKED
+  INVITED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGIN_FAILED
+  LOGOUT
+  ENTITY_SWITCH
+  EXPORT
+  APPROVE
+  REJECT
+  OVERRIDE
+}
+
+enum ContributionBase {
+  BASIC
+  BASIC_PLUS_DA
+  GROSS
+  GROSS_MINUS_HRA
+  CUSTOM
+}
+
+enum RoundingMode {
+  NONE
+  NEAREST_RUPEE
+  CEIL_RUPEE
+  FLOOR_RUPEE
+}
+
+enum StatutoryKind {
+  PF
+  ESI
+  TDS
+  PT
+  LWF
+  GRATUITY
+  BONUS
+}
+
+// ---------------------------------------------------------------------------
+// TENANT ROOT
+// ---------------------------------------------------------------------------
+
+model Entity {
+  id           String  @id @default(cuid())
+  code         String  @unique // ADZ, SNK, DGC, INL, DTX, AMS
+  legalName    String
+  brandName    String
+  logoUrl      String?
+  isActive     Boolean @default(true)
+
+  // Statutory identity — nullable because not every entity registers for everything
+  gstin        String?
+  pan          String?
+  tan          String?
+  cin          String?
+  pfNumber     String?
+  esiNumber    String?
+  ptRegNumber  String?
+  lwfNumber    String?
+
+  // Registered address
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  stateCode    String? // drives PT slab + ESI applicability by state
+  pincode      String?
+  country      String  @default("IN")
+
+  // Employee code generation, e.g. prefix "AMS" + padded seq => AMS1001
+  empCodePrefix String @default("EMP")
+  empCodeSeq    Int    @default(1000)
+  empCodePadTo  Int    @default(4)
+
+  financialYearStartMonth Int @default(4) // April
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  bankAccounts      EntityBankAccount[]
+  userAccess        UserEntityAccess[]
+  employees         Employee[]
+  departments       Department[]
+  designations      Designation[]
+  locations         WorkLocation[]
+  shifts            Shift[]
+  grades            Grade[]
+  holidays          Holiday[]
+  complianceSetting ComplianceSetting?
+  pfConfigs         PfConfig[]
+  esiConfigs        EsiConfig[]
+  tdsSlabs          TdsSlab[]
+  ptSlabs           ProfessionalTaxSlab[]
+  lwfConfigs        LwfConfig[]
+  statutoryDueDates StatutoryDueDate[]
+  payrollSetting    PayrollSetting?
+  attendanceSetting AttendanceSetting?
+  salaryStructures  SalaryStructure[]
+  auditLogs         AuditLog[]
+
+  @@index([isActive])
+  @@map("entities")
+}
+
+model EntityBankAccount {
+  id            String  @id @default(cuid())
+  entityId      String
+  bankName      String
+  accountNumber String
+  ifsc          String
+  branch        String?
+  isPrimary     Boolean @default(false)
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, accountNumber])
+  @@index([entityId])
+  @@map("entity_bank_accounts")
+}
+
+// ---------------------------------------------------------------------------
+// AUTH + RBAC
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  passwordHash  String
+  fullName      String
+  avatarUrl     String?
+  phone         String?
+  status        UserStatus @default(INVITED)
+  isSuperAdmin  Boolean    @default(false) // bypasses entity scoping; still audited
+
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+
+  // 2FA (Phase 6 — columns land now so migrations stay additive)
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
+
+  defaultEntityId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  entityAccess UserEntityAccess[]
+  sessions     Session[]
+  employee     Employee?
+  auditLogs    AuditLog[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Session {
+  id               String   @id @default(cuid())
+  userId           String
+  refreshTokenHash String   @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// A user gets one role per entity. Access to an entity == a row here.
+model UserEntityAccess {
+  id       String @id @default(cuid())
+  userId   String
+  entityId String
+  roleId   String
+
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, entityId])
+  @@index([entityId])
+  @@map("user_entity_access")
+}
+
+model Role {
+  id          String  @id @default(cuid())
+  key         String  @unique // SUPER_ADMIN, ENTITY_ADMIN, HR_ADMIN, ...
+  name        String
+  description String?
+  isSystem    Boolean @default(false) // system roles cannot be deleted
+
+  permissions RolePermission[]
+  userAccess  UserEntityAccess[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id     String @id @default(cuid())
+  key    String @unique // "employee:create", "payroll:approve"
+  module String
+  action String
+
+  roles RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ---------------------------------------------------------------------------
+// ORG MASTERS (all entity-scoped)
+// ---------------------------------------------------------------------------
+
+model Department {
+  id       String  @id @default(cuid())
+  entityId String
+  name     String
+  code     String?
+  headId   String?
+  isActive Boolean @default(true)
+
+  entity    Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  head      Employee?  @relation("DepartmentHead", fields: [headId], references: [id])
+  employees Employee[] @relation("EmployeeDepartment")
+
+  @@unique([entityId, name])
+  @@index([entityId])
+  @@map("departments")
+}
+
+model Designation {
+  id       String  @id @default(cuid())
+  entityId String
+  title    String
+  level    Int?
+  isActive Boolean @default(true)
+
+  entity    Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  employees Employee[]
+
+  @@unique([entityId, title])
+  @@index([entityId])
+  @@map("designations")
+}
+
+model WorkLocation {
+  id        String  @id @default(cuid())
+  entityId  String
+  name      String
+  address   String?
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  radiusM   Int      @default(150) // geo-fence radius, metres
+  isActive  Boolean  @default(true)
+
+  entity    Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  employees Employee[]
+
+  @@unique([entityId, name])
+  @@index([entityId])
+  @@map("work_locations")
+}
+
+model Shift {
+  id           String  @id @default(cuid())
+  entityId     String
+  name         String
+  startTime    String  // "09:30" stored as local wall-clock, not UTC
+  endTime      String
+  graceMinutes Int     @default(10)
+  halfDayHours Decimal @default(4) @db.Decimal(4, 2)
+  fullDayHours Decimal @default(8) @db.Decimal(4, 2)
+  isNightShift Boolean @default(false)
+  isActive     Boolean @default(true)
+
+  entity    Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  employees Employee[]
+
+  @@unique([entityId, name])
+  @@index([entityId])
+  @@map("shifts")
+}
+
+model Grade {
+  id       String @id @default(cuid())
+  entityId String
+  name     String
+  rank     Int    @default(0)
+
+  entity    Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  employees Employee[]
+
+  @@unique([entityId, name])
+  @@map("grades")
+}
+
+model Holiday {
+  id         String   @id @default(cuid())
+  entityId   String
+  name       String
+  date       DateTime @db.Date
+  isOptional Boolean  @default(false)
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, date, name])
+  @@index([entityId, date])
+  @@map("holidays")
+}
+
+// ---------------------------------------------------------------------------
+// EMPLOYEE
+// ---------------------------------------------------------------------------
+
+model Employee {
+  id       String @id @default(cuid())
+  entityId String
+  empCode  String // unique per entity, generated from Entity.empCodePrefix
+  userId   String? @unique // linked account for self-service
+
+  // Personal
+  firstName   String
+  lastName    String
+  dateOfBirth DateTime? @db.Date
+  gender      Gender?
+  bloodGroup  String?
+  maritalStatus String?
+  personalEmail String?
+  workEmail     String?
+  phone         String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+
+  // Employment
+  dateOfJoining  DateTime  @db.Date
+  dateOfLeaving  DateTime? @db.Date
+  status         EmployeeStatus @default(ACTIVE)
+  employmentType EmploymentType @default(FULL_TIME)
+  departmentId   String?
+  designationId  String?
+  locationId     String?
+  shiftId        String?
+  gradeId        String?
+  salaryStructureId String?
+  reportingManagerId String?
+
+  // Biometric mapping — ESSL device user id, not the same as empCode
+  biometricId String?
+
+  // Statutory identity (encrypted at rest — see lib/crypto.ts)
+  panEnc      String?
+  aadhaarEnc  String?
+  uan         String?
+  pfNumber    String?
+  esiNumber   String?
+  pfJoiningDate  DateTime? @db.Date
+  esiJoiningDate DateTime? @db.Date
+
+  // Employee-level statutory overrides. NULL = inherit entity setting.
+  // An employee excluded from PF (e.g. international worker exemption,
+  // or joined above ceiling with no prior UAN) is set false here.
+  pfApplicable  Boolean?
+  esiApplicable Boolean?
+  ptApplicable  Boolean?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  entity           Entity        @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  user             User?         @relation(fields: [userId], references: [id])
+  department       Department?   @relation("EmployeeDepartment", fields: [departmentId], references: [id])
+  designation      Designation?  @relation(fields: [designationId], references: [id])
+  location         WorkLocation? @relation(fields: [locationId], references: [id])
+  shift            Shift?        @relation(fields: [shiftId], references: [id])
+  grade            Grade?           @relation(fields: [gradeId], references: [id])
+  reportingManager Employee?     @relation("ReportsTo", fields: [reportingManagerId], references: [id])
+  directReports    Employee[]    @relation("ReportsTo")
+  headedDepartments Department[] @relation("DepartmentHead")
+  bankAccount      EmployeeBankAccount?
+
+  @@unique([entityId, empCode])
+  @@index([entityId, status])
+  @@index([entityId, departmentId])
+  @@index([reportingManagerId])
+  @@index([biometricId])
+  @@map("employees")
+}
+
+model EmployeeBankAccount {
+  id               String @id @default(cuid())
+  employeeId       String @unique
+  accountHolder    String
+  accountNumberEnc String
+  ifsc             String
+  bankName         String
+  branch           String?
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("employee_bank_accounts")
+}
+
+// ---------------------------------------------------------------------------
+// COMPLIANCE CONFIGURATION — the heart of the requirement.
+// Master switches per entity; versioned rate tables underneath.
+// ---------------------------------------------------------------------------
+
+model ComplianceSetting {
+  id       String @id @default(cuid())
+  entityId String @unique
+
+  pfEnabled  Boolean @default(false)
+  esiEnabled Boolean @default(false)
+  ptEnabled  Boolean @default(false)
+  tdsEnabled Boolean @default(false)
+  lwfEnabled Boolean @default(false)
+
+  gratuityEnabled Boolean @default(false)
+  bonusEnabled    Boolean @default(false)
+
+  // How many days before a due date to raise the dashboard alert
+  alertLeadDays Int @default(5)
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@map("compliance_settings")
+}
+
+/// Versioned. A payroll run for May 2025 resolves the config where
+/// effectiveFrom <= periodStart AND (effectiveTo IS NULL OR effectiveTo >= periodStart).
+model PfConfig {
+  id       String @id @default(cuid())
+  entityId String
+
+  employeeRatePct Decimal @db.Decimal(6, 3)
+  employerRatePct Decimal @db.Decimal(6, 3)
+  epsRatePct      Decimal @db.Decimal(6, 3) // carved out of employer share
+  edliRatePct     Decimal @db.Decimal(6, 3)
+  adminChargePct  Decimal @db.Decimal(6, 3)
+
+  wageCeiling       Decimal @db.Decimal(12, 2)
+  /// If false, contribution is computed on actual wage above the ceiling.
+  capAtCeiling      Boolean @default(true)
+  /// Some entities restrict EPS to the ceiling even when PF is uncapped.
+  capEpsAtCeiling   Boolean @default(true)
+  contributionBase  ContributionBase @default(BASIC_PLUS_DA)
+  rounding          RoundingMode     @default(NEAREST_RUPEE)
+
+  /// New joiner earning above ceiling with no existing UAN may be excluded.
+  excludeNewJoinerAboveCeiling Boolean @default(false)
+
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityId, effectiveFrom])
+  @@map("pf_configs")
+}
+
+model EsiConfig {
+  id       String @id @default(cuid())
+  entityId String
+
+  employeeRatePct Decimal @db.Decimal(6, 3)
+  employerRatePct Decimal @db.Decimal(6, 3)
+  wageCeiling     Decimal @db.Decimal(12, 2)
+
+  contributionBase ContributionBase @default(GROSS)
+  rounding         RoundingMode     @default(CEIL_RUPEE)
+
+  /// ESI contribution periods: once an employee is in, they stay in until the
+  /// period closes even if wages cross the ceiling mid-period.
+  contributionPeriod1Start Int @default(4)  // April
+  contributionPeriod2Start Int @default(10) // October
+
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityId, effectiveFrom])
+  @@map("esi_configs")
+}
+
+model TdsSlab {
+  id       String @id @default(cuid())
+  entityId String
+
+  regime        String  // "OLD" | "NEW"
+  financialYear String  // "2025-26"
+  ageBracket    String  @default("BELOW_60") // BELOW_60 | SENIOR | SUPER_SENIOR
+
+  fromAmount Decimal  @db.Decimal(14, 2)
+  toAmount   Decimal? @db.Decimal(14, 2) // NULL = no upper bound
+  ratePct    Decimal  @db.Decimal(6, 3)
+
+  surchargePct   Decimal @default(0) @db.Decimal(6, 3)
+  cessPct        Decimal @default(4) @db.Decimal(6, 3)
+  rebateLimit    Decimal? @db.Decimal(14, 2) // 87A threshold
+  rebateAmount   Decimal? @db.Decimal(14, 2)
+  standardDeduction Decimal @default(0) @db.Decimal(14, 2)
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityId, financialYear, regime])
+  @@map("tds_slabs")
+}
+
+model ProfessionalTaxSlab {
+  id       String @id @default(cuid())
+  entityId String
+
+  stateCode String
+  gender    Gender? // some states differ by gender
+  month     Int?    // e.g. Maharashtra's Feb differs; NULL = all months
+
+  fromAmount Decimal  @db.Decimal(12, 2)
+  toAmount   Decimal? @db.Decimal(12, 2)
+  taxAmount  Decimal  @db.Decimal(10, 2)
+
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityId, stateCode])
+  @@map("professional_tax_slabs")
+}
+
+model LwfConfig {
+  id                 String   @id @default(cuid())
+  entityId           String
+  stateCode          String
+  employeeAmount     Decimal  @db.Decimal(10, 2)
+  employerAmount     Decimal  @db.Decimal(10, 2)
+  deductionMonths    Int[]    // e.g. [6, 12]
+  effectiveFrom      DateTime @db.Date
+  effectiveTo        DateTime? @db.Date
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityId, stateCode])
+  @@map("lwf_configs")
+}
+
+model StatutoryDueDate {
+  id       String @id @default(cuid())
+  entityId String
+  kind     StatutoryKind
+
+  /// Day of the month the payment/return is due for the PRIOR month's payroll.
+  dueDayOfMonth Int
+  monthOffset   Int    @default(1) // 1 = next month
+  label         String
+  isActive      Boolean @default(true)
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, kind])
+  @@map("statutory_due_dates")
+}
+
+// ---------------------------------------------------------------------------
+// PAYROLL / ATTENDANCE SETTINGS (Phase 2+ consumes these; defined now)
+// ---------------------------------------------------------------------------
+
+/// What the user types in when defining a salary. Gross-driven means the
+/// offer is "₹20,000/month gross" and CTC is derived. CTC-driven is the
+/// reverse. These produce different numbers; an entity must pick one.
+enum SalaryInput {
+  GROSS
+  CTC
+}
+
+enum ComponentType {
+  EARNING
+  DEDUCTION
+}
+
+enum ComponentCalcType {
+  FLAT
+  PCT_OF_GROSS
+  PCT_OF_BASIC
+  PCT_OF_CTC
+  /// Absorbs whatever is left of the driver after all other components.
+  BALANCE
+}
+
+/// A named breakup template. Interns and full-time staff usually get
+/// different splits (e.g. Basic 70% vs 40%), so the structure — not the
+/// entity — owns the components.
+model SalaryStructure {
+  id       String @id @default(cuid())
+  entityId String
+  code     String
+  name     String
+
+  drivenBy  SalaryInput      @default(GROSS)
+  appliesTo EmploymentType[]
+  isDefault Boolean          @default(false)
+
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+
+  entity     Entity                     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  components SalaryStructureComponent[]
+
+  @@unique([entityId, code])
+  @@index([entityId, effectiveFrom])
+  @@map("salary_structures")
+}
+
+model SalaryStructureComponent {
+  id          String @id @default(cuid())
+  structureId String
+  code        String // BASIC, HRA, SPECIAL, CONVEYANCE
+  name        String
+
+  type     ComponentType
+  calcType ComponentCalcType
+  value    Decimal?          @db.Decimal(12, 4)
+  /// Hard rupee cap on the computed amount (e.g. conveyance ₹1,600).
+  capAmount Decimal?         @db.Decimal(12, 2)
+
+  isTaxable     Boolean      @default(true)
+  partOfPfBase  Boolean      @default(false)
+  partOfEsiBase Boolean      @default(true)
+  proRateOnLop  Boolean      @default(true)
+  rounding      RoundingMode @default(NEAREST_RUPEE)
+  displayOrder  Int          @default(0)
+  isActive      Boolean      @default(true)
+
+  structure SalaryStructure @relation(fields: [structureId], references: [id], onDelete: Cascade)
+
+  @@unique([structureId, code])
+  @@map("salary_structure_components")
+}
+
+model PayrollSetting {
+  id                 String  @id @default(cuid())
+  entityId           String  @unique
+  payDayOfMonth      Int     @default(31)
+  /// CALENDAR_DAYS | FIXED_30 | WORKING_DAYS — changes the LOP divisor
+  lopCalculationBase String  @default("CALENDAR_DAYS")
+  cutoffDay          Int     @default(25)
+  roundNetPay        RoundingMode @default(NEAREST_RUPEE)
+  requireFinanceApproval Boolean @default(true)
+
+  /// Employer-side PF costs that some entities load into CTC and some absorb.
+  /// EDLI and PF admin charges are legally payable either way; this only
+  /// controls whether they are shown to the employee as part of their CTC.
+  includeEdliInCtc         Boolean @default(false)
+  includeAdminChargeInCtc  Boolean @default(false)
+  includeGratuityInCtc     Boolean @default(false)
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@map("payroll_settings")
+}
+
+model AttendanceSetting {
+  id       String @id @default(cuid())
+  entityId String @unique
+
+  weeklyOffDays   Int[]   @default([0]) // 0 = Sunday
+  lateMarksToLop  Int     @default(3)
+  overtimeEnabled Boolean @default(false)
+  overtimeMultiplier Decimal @default(1) @db.Decimal(4, 2)
+  geoFenceEnforced Boolean @default(true)
+  selfieRequired   Boolean @default(false)
+
+  esslDeviceIp   String?
+  esslDevicePort Int?    @default(4370)
+  esslSyncCron   String? @default("*/15 * * * *")
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@map("attendance_settings")
+}
+
+// ---------------------------------------------------------------------------
+// AUDIT
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id       String @id @default(cuid())
+  entityId String?
+  userId   String?
+
+  action     AuditAction
+  module     String
+  recordType String?
+  recordId   String?
+
+  /// Only changed keys, with encrypted fields masked before write.
+  before Json?
+  after  Json?
+
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  entity Entity? @relation(fields: [entityId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([entityId, createdAt])
+  @@index([recordType, recordId])
+  @@index([userId])
+  @@map("audit_logs")
+}
